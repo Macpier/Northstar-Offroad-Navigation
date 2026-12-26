@@ -175,7 +175,7 @@ module-api ui/        Depth.kt: Look Flat/Raised/Glass (Standard Raised) für Pa
 
 Fahrhilfen (Settings › Functions, oben "Riding aids", Schalter in `Settings`, standardmäßig an): roter
 Kartenrahmen bei Off-Track; Tipp auf die vorhandene rote "to track"-Karte (NavPanel / Dashboard-Guidance) öffnet
-"Back to track" (routet zum nächsten Trackpunkt) – kein zusätzliches Banner, keine Peilungszeile; "Next fuel"-Warnung,
+"Back to track" (routet zum nächsten Trackpunkt) – kein zusätzliches Banner, keine Peilungszeile; "Fuel on track"-Warnung,
 Tageslicht in der Statuszeile – UI in `screen/RidingAids.kt`, Logik in core `nav/FuelAhead.kt`,
 `nav/TrackJoin.kt`, `Daylight.kt`. Ohne Track: nächste Tankstelle (Luftlinie, bis 50 km, Tipp = Info mit "Navigate here") in `screen/NearestFuelUi.kt`,
 gelesen in `fuel/FuelStations.kt`, Logik in core `nav/NearestFuel.kt` (neu gelesen erst, wenn eine ungelesene Tankstelle näher sein könnte). Schneller Wegpunkt: Remote B halten → `screen/Waypoints.kt` schreibt in "My POIs" (kein
@@ -190,6 +190,11 @@ behält eigene Zoomschritte als Offset (`MapCamera.zoomOffset`). Vor neuen Funkt
 Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur Karte, keine Knopfleiste. Der Dock (Tipp auf die Karte) ist der
 einzige Weg zurück und hat dort zusätzlich "Back to dashboard" (schaltet die Einstellung wieder ein, nur wo das Dashboard Platz hat)
 und "Settings"; er erscheint von selbst, sobald das Menü geschlossen ist.
+
+Tankstellen heißen überall "Fuel on track" (nächste am Track, Strecke am Track) und "Fuel nearby" (nächste rundherum, Luftlinie). Farbe bei "Fuel nearby":
+Luftlinie × 2,5 (core `NearestFuel.MOUNTAIN_DETOUR`, an Pyrenäen-Routen gerechnet), der Vergleich zweier Tankstellen bleibt bei × 1,4.
+Rückfragen `screen/ConfirmDialogs.kt` als eigenes Fenster (Remote: A/B): "Reverse" am gefolgten Track; "Routing files are ready", wenn die App
+während des Downloads geschlossen wurde (`routing/WaitingRoute.kt`, Prefs "waitingRoute", nicht im Backup) – startet dann nie von selbst.
 
 Fadenkreuz: springt nach `Settings.crosshairSeconds` (Aus/10/30/60 s) ohne Bedienung zur Position zurück, auch im Stand
 (`MapCamera.autoResume`; Menü oder Dialog offen = Countdown wartet). Ausnahme "auf Karte zeigen" (Track, POI, Suchtreffer: `MapCamera.showArea`, `viewing`): bleibt im Stand

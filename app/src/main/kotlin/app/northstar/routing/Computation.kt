@@ -27,12 +27,13 @@ internal suspend fun <T> runRouter(context: CoroutineContext = Dispatchers.IO, b
 
 /**
  * Returns when a download that brings the routing files [names] – running or still to come, for this route or with a map –
- * has finished; a failed one may be tried again.
+ * has finished; a failed one may be tried again. [onStart]: such a download is running.
  */
-internal suspend fun awaitFiles(jobs: Flow<List<DownloadJob>>, names: List<String>) {
+internal suspend fun awaitFiles(jobs: Flow<List<DownloadJob>>, names: List<String>, onStart: () -> Unit = {}) {
     while (true) {
         // First seen running: an old finished one says nothing about files deleted since
         val id = jobs.mapNotNull { list -> list.bringing(names)?.takeIf { it.active }?.id }.first()
+        onStart()
         val end = jobs.map { list -> list.firstOrNull { it.id == id } }.first { it?.active != true }
         if (end?.phase == Phase.DONE) return
     }

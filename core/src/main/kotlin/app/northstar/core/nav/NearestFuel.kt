@@ -7,8 +7,8 @@ import app.northstar.core.distanceMeters
 /** The nearest fuel station, on a followed track or not: straight distance and direction from the rider. */
 data class NearestFuel(val station: FuelStation, val distanceM: Double, val bearingDeg: Double) {
 
-    /** Does the range reach it? The road there is longer than the straight line: reckoned with [DETOUR]. Null without a range. */
-    fun level(rangeKm: Double): FuelLevel? = FuelCheck.check(rangeKm, distanceM * DETOUR / 1000, null, stationsKnown = true)?.level
+    /** Does the range reach it? The road there is longer than the straight line: reckoned with [MOUNTAIN_DETOUR]. Null without a range. */
+    fun level(rangeKm: Double): FuelLevel? = FuelCheck.check(rangeKm, distanceM * MOUNTAIN_DETOUR / 1000, null, stationsKnown = true)?.level
 
     /**
      * Worth showing beside the next station on the followed track ([next], null = none known): off the track or behind the
@@ -23,7 +23,14 @@ data class NearestFuel(val station: FuelStation, val distanceM: Double, val bear
     }
 
     companion object {
+        /** Usual way by road, for comparing two stations. */
         const val DETOUR = 1.4
+
+        /**
+         * For the warning color, rather too early than too late: in the Pyrenees above 800 m almost three of four ways by road to the
+         * nearest station are shorter than this (6035 routes of the offline router: median 1.8, 75 % up to 2.6; below 400 m 1.4 and 1.7).
+         */
+        const val MOUNTAIN_DETOUR = 2.5
         private const val SAME_M = 150.0
         private const val CLEARLY_M = 1_000.0
     }

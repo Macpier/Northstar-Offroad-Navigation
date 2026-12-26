@@ -127,6 +127,7 @@ internal fun NavMenu(
 
     // Map theme picker (Settings > Map), above the menu
     var choosingTheme by remember { mutableStateOf(false) }
+    var reversing by remember { mutableStateOf(false) }
     if (choosingTheme) ThemeDialog(settings, reload) { choosingTheme = false }
     if (!menu.isOpen) return
     // Finished ride recordings for the bottom of the GPX page (read again each time the page opens)
@@ -141,6 +142,7 @@ internal fun NavMenu(
             }
         }
     }
+    if (reversing) ReverseDialog(tracks, onFollow) { reversing = false }
     val ownPoiFile = remember(tracks.entries) { folderSync.ownPoiFile }
     // "+ POI" on the GPX page: the search, a tap on a result adds it to "My POIs"
     var addingPoi by remember { mutableStateOf(false) }
@@ -165,7 +167,7 @@ internal fun NavMenu(
             onDelete = { entry, part -> tracks.delete(entry, part) },
             // "Start" asks first: navigate to the track's start, or follow it right away
             onFollow = { key -> if (key != null) { menu.close(); onStart(key) } else onFollow(null, false) },
-            onReverse = { onFollow(tracks.activeKey, !tracks.activeReversed) },
+            onReverse = { reversing = true },
             onSimulate = if (BuildConfig.DEBUG) { track ->
                 NavService.simulate(context, track)
                 camera.resumeFollow()

@@ -62,9 +62,16 @@ class MissingFilesStartTest {
         DownloadHub.clearFinished()
         Destination.set(null)
         RouteNavigator.stop()
+        RouteNavigator.dropReady()
+        RouteNavigator.screen = this
+        RouteNavigator.providers = { listOf(router) }
+        RouteNavigator.storedFiles = { router.stored }
         repo.activeKey = null
         Navigation.onFix(GpsFix(46.0, 14.0, 0.0, 0.0, 3.0, 1_800_000_000_000L, altitudeM = null, receivedAtMs = 0))
     }
+
+    private var second = 0
+    private fun fix(receivedAtMs: Long) = main { Navigation.onFix(GpsFix(46.0, 14.0, 0.0, 0.0, 3.0, 1_800_000_000_000L + ++second * 1000, altitudeM = null, receivedAtMs = receivedAtMs)) }
 
     /** On the main thread, as every tap. */
     private fun main(block: () -> Unit) = runBlocking { withContext(Dispatchers.Main) { block() } }
@@ -161,6 +168,102 @@ class MissingFilesStartTest {
         assertEquals(null, RouteNavigator.busy.value)
     }
 
+    private val saved get() = WaitingRoute.read(context.getSharedPreferences(WaitingRoute.PREFS, 0))
+
+    /** As after a new start of the app: nothing in memory, [w] saved. */
+    private fun restartWith(w: WaitingRoute) {
+        router.stored = setOf("E10_N45")
+        navigate(A); arrives(A)
+        main { RouteNavigator.stop(); repo.activeKey = null; Destination.set(w.goal.destination); w.write(context.getSharedPreferences(WaitingRoute.PREFS, 0)) }
+    }
+
+    private fun restore() = runBlocking { withContext(Dispatchers.Main) { RouteNavigator.restoreWaiting() } }
+    private val waitsForB = WaitingRoute("Offline", RouteGoal(B), listOf("E10_N45", "E10_N50"))
+
+    @Test
+    fun `saved from the start of the download until the route starts`() {
+        navigate(B); misses("E10_N45", "E10_N50")
+        assertEquals(null, saved, "nothing loaded yet: no question after a restart")
+        download(Phase.DOWNLOADING, "E10_N45", "E10_N50")
+        waitFor("not saved") { saved?.goal == RouteGoal(B) }
+        download(Phase.DONE, "E10_N45", "E10_N50")
+        arrives(B)
+        assertEquals(null, saved); assertEquals(null, RouteNavigator.ready.value)
+    }
+
+    @Test
+    fun `asks when the app was closed while loading`() {
+        navigate(B); misses("E10_N45", "E10_N50")
+        download(Phase.DOWNLOADING, "E10_N45", "E10_N50")
+        main { RouteNavigator.screen = null }
+        download(Phase.DONE, "E10_N45", "E10_N50")
+        waitFor("no question") { RouteNavigator.ready.value?.goal == RouteGoal(B) }
+        assertEquals(null, RouteNavigator.active.value); assertTrue(saved != null, "also if Android ends the app before it is answered")
+        main { RouteNavigator.startReady() }
+        arrives(B)
+        assertEquals(null, saved)
+    }
+
+    @Test
+    fun `asks after a restart, and no means no`() {
+        restartWith(waitsForB); router.stored = setOf("E10_N45", "E10_N50")
+        restore()
+        assertEquals(RouteGoal(B), RouteNavigator.ready.value?.goal); assertEquals(null, RouteNavigator.active.value)
+        main { RouteNavigator.dropReady() }
+        restore()
+        assertEquals(null, RouteNavigator.ready.value)
+    }
+
+    @Test
+    fun `the route waits for a position after a restart`() {
+        restartWith(waitsForB); router.stored = setOf("E10_N45", "E10_N50")
+        restore()
+        fix(receivedAtMs = -60_000)
+        main { RouteNavigator.startReady() }
+        assertTrue(RouteNavigator.busy.value!!.startsWith("Waiting for GPS")); assertEquals(null, RouteNavigator.active.value)
+        fix(receivedAtMs = 0)
+        arrives(B)
+    }
+
+    @Test
+    fun `cancelled while waiting for a position`() {
+        restartWith(waitsForB); router.stored = setOf("E10_N45", "E10_N50")
+        restore()
+        fix(receivedAtMs = -60_000)
+        main { RouteNavigator.startReady(); RouteNavigator.cancelRouting() }
+        fix(receivedAtMs = 0)
+        main { }
+        assertEquals(null, RouteNavigator.busy.value); assertEquals(null, RouteNavigator.active.value)
+    }
+
+    @Test
+    fun `an interrupted download is offered again after a restart, then asks`() {
+        restartWith(waitsForB)
+        restore()
+        assertEquals(null, RouteNavigator.ready.value)
+        assertEquals(listOf("E10_N50"), RouteNavigator.missingFiles.value?.names, "only what is still missing")
+        download(Phase.DOWNLOADING, "E10_N50")
+        waitFor("not saved") { saved?.files == listOf("E10_N50") }
+        download(Phase.DONE, "E10_N50")
+        waitFor("no question") { RouteNavigator.ready.value?.goal == RouteGoal(B) }
+        assertEquals(null, RouteNavigator.active.value)
+    }
+
+    @Test
+    fun `no question for a destination that was removed`() {
+        restartWith(waitsForB); router.stored = setOf("E10_N45", "E10_N50")
+        main { Destination.set(null) }
+        restore()
+        assertEquals(null, RouteNavigator.ready.value); assertEquals(null, saved)
+    }
+
+    @Test
+    fun `a track to follow on arrival is kept`() {
+        val w = WaitingRoute("Offline", RouteGoal(NamedPlace("T", "Track start", 51.0, 14.0), RouteNavigator.TrackRef("t.gpx#0", true)), listOf("E10_N50"))
+        restartWith(w)
+        assertEquals(w.copy(restored = true), saved)
+    }
+
     @Test
     fun `the message says where the download is`() {
         assertTrue("Download routing files" in RouteNavigator.missingFilesText(null))
@@ -200,12 +303,13 @@ class MissingFilesStartTest {
 
         @TempDir @JvmStatic lateinit var dir: File
         private lateinit var repo: GpxRepository
+        private lateinit var context: FakeContext
         private val mainThread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
 
         @BeforeAll @JvmStatic
         fun init() {
             Dispatchers.setMain(mainThread)
-            val context = FakeContext(dir)
+            context = FakeContext(dir)
             repo = GpxRepository(context)
             runBlocking { withContext(Dispatchers.Main) { RouteNavigator.init(context) } }
         }

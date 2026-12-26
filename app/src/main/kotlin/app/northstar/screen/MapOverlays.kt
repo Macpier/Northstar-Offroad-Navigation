@@ -1,7 +1,6 @@
 package app.northstar.screen
 
 import app.northstar.core.units
-import app.northstar.download.bringing
 import app.northstar.ui.depth
 import android.content.Context
 import android.content.Intent
@@ -165,7 +164,7 @@ internal fun MapOverlays(
     onPoint: () -> Unit = {},
     /** The point menu is open: no crosshair meanwhile (its pin marks the point). */
     pointOpen: Boolean = false,
-    /** "Nearest fuel" tapped: its info with "Navigate here". */
+    /** "Fuel nearby" tapped: its info with "Navigate here". */
     onFuel: (FuelStation) -> Unit = {},
 ) {
     LaunchedEffect(dock.trigger) { if (dock.trigger == 0L) return@LaunchedEffect; dock.visible = true; delay(CONTROLS_VISIBLE_MS); dock.visible = false }
@@ -193,17 +192,18 @@ internal fun MapOverlays(
         if (destination != routeChoiceFor) { routeChoiceFor = destination; routeChoice = destination != null; routeChoiceTouch = System.currentTimeMillis() }
     }
     LaunchedEffect(routeActive) { if (routeActive != null) routeChoice = false }
-    // Stays open while a route is computed or its routing files are loaded, and opens when offline routing failed: there it says why and what to do
+    // Stays open while a route is computed or its routing files are missing (until loaded, or "Not now"), and opens when offline routing failed: there it says why and what to do
     val routeBusy by app.northstar.routing.RouteNavigator.busy.collectAsState()
     val routeTooFar by app.northstar.routing.RouteNavigator.tooFar.collectAsState()
     val routeMissing by app.northstar.routing.RouteNavigator.missingFiles.collectAsState()
     val routeFiles = routeMissing?.takeIf { m -> destination?.let { m.goal.isSame(app.northstar.routing.RouteGoal(it)) } == true }?.names.orEmpty()
+    // "Not now" for these files: also after the screen was built anew, until the rider asks for a route again
+    var filesLater by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(routeTooFar, routeFiles) {
-        if (routeTooFar != null || routeFiles.isNotEmpty()) { routeChoice = true; routeChoiceTouch = System.currentTimeMillis() }
+        if (routeFiles.isEmpty()) filesLater = ""
+        if (routeTooFar != null || routeFiles.isNotEmpty() && routeFiles.joinToString() != filesLater) { routeChoice = true; routeChoiceTouch = System.currentTimeMillis() }
     }
-    val routeFilesLoading = routeFiles.isNotEmpty() && app.northstar.download.DownloadHub.jobs.collectAsState().value
-        .bringing(routeFiles)?.active == true
-    LaunchedEffect(routeChoice, routeChoiceTouch, routeProfile, routeBusy, routeFilesLoading) { if (routeChoice && routeBusy == null && !routeFilesLoading) { delay(ROUTE_CHOICE_VISIBLE_MS); routeChoice = false } }
+    LaunchedEffect(routeChoice, routeChoiceTouch, routeProfile, routeBusy, routeFiles) { if (routeChoice && routeBusy == null && routeFiles.isEmpty()) { delay(ROUTE_CHOICE_VISIBLE_MS); routeChoice = false } }
     // Riding aid (screen/NearestFuelUi.kt): the nearest fuel station; with a followed track only if nearer than the next one on it
     val nearestFuel = besideTrack(rememberNearestFuel(map, nav, settings.nearestFuel && gps.gpsOk), nav, tracks.activeKey != null)
     BoxWithConstraints(Modifier.fillMaxSize().background(NorthstarColors.Night)) {
@@ -312,7 +312,7 @@ internal fun MapOverlays(
                     camera.showPlace(d.lat, d.lon)
                     routeChoice = true; routeChoiceTouch = System.currentTimeMillis()
                 }, modifier = Modifier.fillMaxWidth())
-                if (routeChoice) RoutePanel(d, onOpenModule, Modifier.fillMaxWidth())
+                if (routeChoice) RoutePanel(d, onOpenModule, onLater = { filesLater = routeFiles.joinToString(); routeChoice = false; app.northstar.routing.RouteNavigator.forgetWaiting() }, Modifier.fillMaxWidth())
             }
             if (gps.gpsOk && !dataPanels) nav?.nextCurve?.takeIf { it.distanceM <= 1500 }?.let { CurveCard(it, Modifier.fillMaxWidth()) }
 
@@ -348,7 +348,7 @@ internal fun MapOverlays(
                 )
             }
             nearestFuel?.let { f ->
-                NearestFuelCard(f, { -camera.rotation.floatValue }, Modifier.width(textCardWidth), direct = onTrack != null) { onFuel(f.station) }
+                NearestFuelCard(f, { -camera.rotation.floatValue }, Modifier.width(textCardWidth), named = onTrack != null) { onFuel(f.station) }
             }
         }
 

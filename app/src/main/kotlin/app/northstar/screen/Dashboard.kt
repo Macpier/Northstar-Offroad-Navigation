@@ -36,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -87,8 +88,9 @@ import kotlin.math.roundToInt
 private val PANEL_SHAPE = RoundedCornerShape(16.dp)
 private const val NO_VALUE = "–"
 private val FUEL_ROWS = ShrinkingGaps(8.dp)
-/** Height all rows of the fuel panel need with the next and the nearest fuel station. */
+/** Height all rows of the fuel panel need with both fuel stations; more for each name that takes two lines ([InfoRow]). */
 private val ALL_FUEL_ROWS_HEIGHT = 365.dp
+private val LONG_NAME_HEIGHT = 14.dp
 
 private fun Modifier.panel(color: Color = NorthstarColors.Tile) =
     depth(PANEL_SHAPE, color)
@@ -247,7 +249,7 @@ private fun FuelPanel(
     val g = trip.gauge
     var confirm by remember { mutableStateOf(false) }
     val fuel = nav?.nextFuel?.takeIf { match != null }
-    // "Next fuel": the next station on the track (or the track's end without one) against the range (core FuelCheck)
+    // "Fuel on track": the next station on the track (or the track's end without one) against the range (core FuelCheck)
     val ahead = if (match != null) fuelAhead(nav, tracks, g.rangeKm) else null
     // Red: less than 50 km left, or the range doesn't reach the next station on the track; yellow up to half the tank
     val level = if (ahead?.level == FuelLevel.SHORT) NorthstarColors.Danger else zoneColor(g.zone)
@@ -256,7 +258,10 @@ private fun FuelPanel(
         // "Reset" below always has its full height; the rows share what is left
         BoxWithConstraints(Modifier.weight(1f)) {
         // Both fuel rows are one more than usual: without the room for it, the least needed row makes way, not the last one
-        val roomForAll = nearestFuel == null || match == null || maxHeight >= ALL_FUEL_ROWS_HEIGHT
+        var nearbyLong by remember { mutableStateOf(false) }
+        var onTrackLong by remember { mutableStateOf(false) }
+        val needed = ALL_FUEL_ROWS_HEIGHT + LONG_NAME_HEIGHT * listOf(nearbyLong, onTrackLong).count { it }
+        val roomForAll = nearestFuel == null || match == null || maxHeight >= needed
         Column(Modifier.fillMaxSize(), verticalArrangement = FUEL_ROWS) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("FUEL", color = NorthstarColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -281,22 +286,25 @@ private fun FuelPanel(
             val trips by TripMeters.state.collectAsState()
             TripRow(1, trips.trip1Km)
             TripRow(2, trips.trip2Km)
-            // Nearest: straight distance with its direction ("direct" beside the distance along the track)
+            // Fuel nearby: straight distance with its direction (its info says so)
             if (nearestFuel != null) InfoRow(
-                NorthstarIcons.Fuel, (if (match != null) "Nearest, direct" else "Nearest fuel") + (nearestFuel.station.name?.let { " · $it" } ?: ""), units.shortDistance(nearestFuel.distanceM),
+                NorthstarIcons.Fuel, "Fuel nearby" + (nearestFuel.station.name?.let { " · $it" } ?: ""), units.shortDistance(nearestFuel.distanceM),
                 valueColor = fuelColor(nearestFuel.level(g.rangeKm)), modifier = Modifier.clickable(role = Role.Button) { onFuel(nearestFuel.station) },
+                onLong = { nearbyLong = it },
                 arrow = { (nearestFuel.bearingDeg - screenUpDeg()).toFloat() },
             )
-            // Next fuel: distance (+ detour off the track); green/amber/red = what is left of the range there
+            // Fuel on track: distance (+ detour off the track); green/amber/red = what is left of the range there
             if (nearestFuel == null || match != null) InfoRow(
-                NorthstarIcons.Fuel, "Next fuel" + (fuel?.item?.name?.let { " · $it" } ?: if (ahead != null) " · none on track" else ""),
+                NorthstarIcons.Fuel, "Fuel on track" + (fuel?.item?.name?.let { " · $it" } ?: if (ahead != null) " · none" else ""),
                 when {
                     // Distance on the track, plus the detour off it; whether the range reaches it shows in the color
-                    fuel != null -> units.distance(fuel.distanceM, 1) + (if (fuel.offsetM >= 100) " +${units.distance(fuel.offsetM, 1)}" else "")
+                    fuel != null -> units.distance(fuel.distanceM, 1)
                     ahead != null -> "${if (ahead.marginKm >= 0) "+" else "−"}${units.fromKm(kotlin.math.abs(ahead.marginKm)).roundToInt()} ${units.distanceUnit} at end"
                     else -> NO_VALUE
                 },
                 valueColor = fuelColor(ahead?.level),
+                onLong = { onTrackLong = it },
+                extra = fuel?.offsetM?.takeIf { it >= 100 }?.let { "+${units.distance(it, 1)}" },
             )
             InfoRow(
                 NorthstarIcons.Flag, "Track end" + (match?.let { " · ${units.distance(it.remainingM, 0)}" } ?: ""),
@@ -326,9 +334,14 @@ private fun InfoRow(
     icon: ImageVector, label: String, value: String, valueColor: Color = Color.White, modifier: Modifier = Modifier,
     /** Direction to it, clockwise from the top of the screen (read in the draw phase). */
     arrow: (() -> Float)? = null,
+    /** Goes with the value, smaller (detour): beside it, or below it to leave a long label the room. */
+    extra: String? = null,
+    /** Tells whether the label needs two lines. */
+    onLong: ((Boolean) -> Unit)? = null,
 ) {
     // A label too long for its line (name of a fuel station) gets two smaller ones, hardly higher than the value next to it
     var long by remember(label) { mutableStateOf(false) }
+    onLong?.let { tell -> LaunchedEffect(long) { tell(long) } }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         RowIcon(icon)
         Text(
@@ -337,7 +350,14 @@ private fun InfoRow(
             onTextLayout = { if (!long && it.isLineEllipsized(0)) long = true },
         )
         arrow?.let { DirectionArrow(it, valueColor, Modifier.padding(end = 8.dp).size(18.dp)) }
-        Text(value, color = valueColor, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        val main = @Composable { Text(value, color = valueColor, fontSize = 20.sp, lineHeight = if (long) 20.sp else TextUnit.Unspecified, fontWeight = FontWeight.Bold, maxLines = 1) }
+        if (long && extra != null) Column(horizontalAlignment = Alignment.End) {
+            main()
+            Text(extra, color = valueColor, fontSize = 14.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        } else {
+            main()
+            extra?.let { Text(it, color = valueColor, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(start = 5.dp)) }
+        }
     }
 }
 

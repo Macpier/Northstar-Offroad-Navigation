@@ -162,6 +162,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
             )
             NavMenu(menu, tracks, camera, map, storage, settings, addMaps, reload, importGpx, onFollow = ::follow, nav = nav) { startKey = it }
             startKey?.let { key -> TrackStartDialog(key, tracks, ::follow, onOpenModule = { menu.showModule(it) }) { startKey = null } }
+            RouteReadyDialog(tracks)
         }
     }
 }
