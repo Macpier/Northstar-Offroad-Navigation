@@ -49,7 +49,7 @@ class ComputationTest {
         fun job(phase: Phase, files: List<String> = names) = DownloadJob(DownloadRequest.Companion("Routing files", "for this route", files), phase)
         val jobs = MutableStateFlow(listOf(job(Phase.DONE))) // from an earlier route, the file was deleted since
         var loaded = false
-        launch { awaitFiles(jobs, names); loaded = true }
+        launch { awaitFiles(jobs, names, old = setOf(job(Phase.DONE).id)); loaded = true }
         val steps = listOf(
             job(Phase.DOWNLOADING, listOf("E0_N50.rd5")), job(Phase.DONE, listOf("E0_N50.rd5")), job(Phase.QUEUED),
             job(Phase.DOWNLOADING), job(Phase.FAILED), job(Phase.DOWNLOADING),

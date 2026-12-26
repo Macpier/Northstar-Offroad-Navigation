@@ -18,6 +18,7 @@ import app.northstar.core.route.RouteProfile
 import app.northstar.core.route.RoutingException
 import app.northstar.core.search.NamedPlace
 import app.northstar.download.DownloadHub
+import app.northstar.download.Phase
 import app.northstar.gpx.GpxRepository
 import app.northstar.location.LocationHub
 import app.northstar.location.Navigation
@@ -101,6 +102,8 @@ object RouteNavigator {
 
     /** The route that failed for missing files: tried again once they are there. */
     private var waiting: WaitingRoute? = null
+    /** Downloads that were done before its router started: they didn't bring what it misses. */
+    private var oldDownloads = emptySet<String>()
 
     private val _ready = MutableStateFlow<WaitingRoute?>(null)
     /** Its routing files are there, but the app was closed meanwhile: the screen asks whether to start it ([startReady], [dropReady]). */
@@ -141,12 +144,14 @@ object RouteNavigator {
     /** The app was closed while the files for a route were loading: all there by now, or the download is offered again. */
     internal suspend fun restoreWaiting() {
         val w = WaitingRoute.read(waitingPrefs()) ?: return
+        val old = finishedDownloads()
         val missing = withContext(Dispatchers.IO) { val stored = runCatching(storedFiles).getOrDefault(emptySet()); w.files.filter { it !in stored } }
         // The rider was faster
         if (waiting != null || _ready.value != null || WaitingRoute.read(waitingPrefs()) != w) return
         if (missing.isEmpty()) { offer(w); return }
         if (!isWanted(w)) { WaitingRoute.clear(waitingPrefs()); return }
         waiting = w.copy(files = missing)
+        oldDownloads = old
         _missingFiles.value = MissingFiles(missing, w.goal)
     }
 
@@ -173,6 +178,8 @@ object RouteNavigator {
 
     /** "Not now" for the missing files: no question after a restart. Loaded later while the app is open, the route still starts. */
     fun forgetWaiting() = WaitingRoute.clear(waitingPrefs())
+
+    private fun finishedDownloads() = DownloadHub.jobs.value.filter { it.phase == Phase.DONE }.map { it.id }.toSet()
 
     private fun provider(label: String) = providers().firstOrNull { it.label == label }
 
@@ -212,7 +219,7 @@ object RouteNavigator {
         if (resume == null) routeFile().delete()
         scope.launch { LocationHub.state.collect { s -> if (s != null) onNavigation(s) } }
         scope.launch { _missingFiles.collectLatest { m -> if (m != null) {
-            awaitFiles(DownloadHub.jobs, m.names) { waiting?.write(waitingPrefs()) }
+            awaitFiles(DownloadHub.jobs, m.names, oldDownloads) { waiting?.write(waitingPrefs()) }
             filesLoaded()
         } } }
         scope.launch { restoreWaiting() }
@@ -275,7 +282,7 @@ object RouteNavigator {
         readyWithFix = null
         _tooFar.value = null
         // Recalculating the route under way leaves alone what the rider is loading for the next one
-        if (!reroute || waiting == null) { _missingFiles.value = null; waiting = null }
+        if (!reroute || waiting == null) { _missingFiles.value = null; waiting = null; oldDownloads = finishedDownloads() }
         // The rider asked for another route: the one before is not asked for any more
         if (!reroute) dropReady()
         _busy.value = if (reroute) "Recalculating ${provider.label.lowercase()} …" else "Routing ${provider.label.lowercase()} …"

@@ -44,11 +44,14 @@ class MissingFilesStartTest {
     /** Offline router: a route needs [needs] of its destination, and fails while one of them is not in [stored]. */
     private class Router : RouteProvider {
         @Volatile var stored = emptySet<String>()
+        /** Happens once while the router works and has already looked for its files. */
+        @Volatile var atWork: (() -> Unit)? = null
         val needs = mapOf(A to listOf("E10_N45"), B to listOf("E10_N45", "E10_N50"), C to listOf("E15_N50"))
         override val label = "Offline"
         override val online = false
         override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route {
             val missing = needs.entries.first { it.key.lat == to.lat }.value - stored
+            atWork?.let { meanwhile -> atWork = null; meanwhile() }
             if (missing.isNotEmpty()) throw RoutingException("files missing", missingFiles = missing)
             return Route(listOf(TrackPoint(from.lat, from.lon, null), TrackPoint(to.lat, to.lon, null)), emptyList())
         }
@@ -137,6 +140,23 @@ class MissingFilesStartTest {
         navigate(B); misses("E10_N50")
         download(Phase.DONE, "E10_N45", "E10_N50")
         arrives(B)
+    }
+
+    @Test
+    fun `when the download ends while the router is still at work`() {
+        download(Phase.DOWNLOADING, "E10_N45", "E10_N50")
+        router.atWork = { download(Phase.DONE, "E10_N45", "E10_N50") }
+        navigate(B)
+        arrives(B)
+    }
+
+    @Test
+    fun `not again and again when a loaded file is of no use`() {
+        download(Phase.DONE, "E10_N45", "E10_N50")
+        router.stored = emptySet()
+        navigate(B); misses("E10_N45", "E10_N50")
+        runBlocking { delay(200) }
+        misses("E10_N45", "E10_N50")
     }
 
     @Test
