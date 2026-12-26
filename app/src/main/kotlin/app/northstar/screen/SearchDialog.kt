@@ -230,7 +230,7 @@ internal fun DestinationCard(place: NamedPlace, from: LatLong?, onShow: () -> Un
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(place.name, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val d = from?.let { distanceMeters(GeoPoint(it.latitude, it.longitude), GeoPoint(place.lat, place.lon)) }
-            Text(listOfNotNull(place.kind, d?.let(::distanceLabel)).joinToString(" · "), color = Color(0xFFB0BEC5), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+            Text(listOfNotNull(place.kind, d?.let(::distanceLabel)).joinToString(" · "), color = Color(0xFFB0BEC5), style = MaterialTheme.typography.bodySmall, maxLines = 2)
         }
         Box(
             Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Remove destination") {
