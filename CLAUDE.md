@@ -34,9 +34,10 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
 - CI: `.github/workflows/ci.yml` bei jedem Push (Unit-Tests, Lint, Debug-Build); `device-tests.yml` nur von Hand oder mit dem Label
   `device-tests` am Pull Request.
 - Handbuch: `docs/` (Englisch, Markdown, Sphinx + Furo), gebaut von Read the Docs bei jedem Push auf `main`; lokal
-  `pip install -r docs/requirements.txt`, dann `sphinx-build -W docs docs/_build`. Ändert sich etwas, das der Fahrer sieht, im selben Zug den Text
-  in `docs/guide/` anpassen. Bilder in `docs/images/` nie von Hand: `screenshots.yml` nimmt sie bei neuer Version auf `main` im Emulator auf und
-  committet die geänderten (am Pull Request mit dem Label `screenshots`, dann in dessen Branch). Szenen in
+  `pip install -r docs/requirements.txt`, dann `sphinx-build -W docs docs/_build`. Handbuch-Text und Bilder kommen erst bei der
+  Release-Vorbereitung dran, einmal pro Version: Ändert ein Pull Request etwas, das der Fahrer sieht, nur in dessen Text notieren, was in `docs/guide/`
+  und an Bildern nachzuziehen ist. Bilder in `docs/images/` nie von Hand: `screenshots.yml` nimmt sie im Emulator auf und committet die geänderten;
+  startet nur mit dem Label `screenshots` am Release-Pull-Request (in dessen Branch) oder von Hand, nie von selbst. Szenen in
   `app/src/androidTest/…/guide/GuideScreenshots.kt` (finden Knöpfe über ihren Text: umbenannte Knöpfe dort nachziehen), Demo-Tracks =
   öffentliche Byways in `androidTest/assets/guide/tracks.txt`. Von Hand sind nur `docs/images/fixed/` (US-Karten) und
   das Video der Startseite (`docs/_static/features.mp4` mit `features-poster.jpg`, Version steht in der Bildunterschrift in `docs/index.md`).
@@ -52,6 +53,7 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
 - Versionen für Tester baut der Workflow "Release" im Repo `duc985/northstar-releases` (Anleitung dort: `RELEASING.md`): nimmt `main`, testet,
   signiert nach Freigabe durch den Nutzer (GitHub-Environment `release`) und legt einen **Entwurf** mit `Northstar-<version>.apk` an (`assembleRelease`,
   gleiche APK wie F-Droid). Zu den Testern kommt er erst mit "Publish release"; das macht nur der Nutzer oder jemand auf seine ausdrückliche Freigabe.
+  Danach kommt die Markierung `v<version>` in dieses Repo, genau auf den gebauten Commit (steht am Ende des Release-Texts); F-Droid soll neue Versionen daran erkennen.
 - F-Droid: Der Release-Build muss reproduzierbar bleiben (gleicher Quellcode = gleiche APK; keine Zeitstempel, Pfade oder Git-Daten
   einbauen). Texte und Bilder für den Store-Eintrag liegen in `fastlane/metadata/android/en-US/` (`short_description.txt` höchstens
   80 Zeichen, kein Markdown); zu jeder Version gehört `changelogs/<versionCode>.txt` (höchstens 500 Zeichen, Englisch).
