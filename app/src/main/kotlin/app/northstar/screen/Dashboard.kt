@@ -18,6 +18,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,11 +47,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -107,7 +113,8 @@ internal fun DashPanels(
 ) {
     val match = nav?.match?.takeIf { tracks.activeKey != null }
     val ok = gps.gpsOk && nav != null
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // A group of its own for the remote's frame: left and right stay in the panels
+    Row(modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SpeedPanel(nav.takeIf { ok }, match, coolantWarnC, screenUpDeg, { onSettings(SettingsSection.DASHBOARD) }, Modifier.weight(0.42f).fillMaxHeight(), onBackToTrack)
         FuelPanel(nav, match, tracks, { onSettings(SettingsSection.FUEL) }, Modifier.weight(0.58f).fillMaxHeight(), nearestFuel, screenUpDeg, onFuel)
     }
@@ -128,7 +135,7 @@ private fun SpeedPanel(
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val heading = nav?.let { it.display.headingDeg ?: it.fix.bearingDeg }
                 Text(heading?.let { "${cardinal(it)}  ${it.roundToInt() % 360}°" } ?: NO_VALUE, color = Color.White, fontSize = 24.sp, style = MapNumber, maxLines = 1)
-                GearButton("Dashboard settings", Modifier.align(Alignment.CenterEnd), onClick = onSettings)
+                GearButton("Dashboard settings", Modifier.align(Alignment.CenterEnd).notFramed(), onClick = onSettings)
             }
             Spacer(Modifier.weight(1f))
             Text(nav?.let { "${units.speed(it.speedMps)}" } ?: NO_VALUE, color = Color.White, fontSize = (h.value * 0.24f).coerceIn(56f, 140f).sp, style = MapNumber, maxLines = 1)
@@ -246,6 +253,14 @@ private fun FuelPanel(
     val trip by FuelTrip.state.collectAsState()
     val g = trip.gauge
     var confirm by remember { mutableStateOf(false) }
+    // The remote's frame: "Reset" makes way for the question and comes back after it, the frame goes along
+    val input = LocalInputModeManager.current
+    val reset = remember { FocusRequester() }
+    var asked by remember { mutableStateOf(false) }
+    LaunchedEffect(confirm) {
+        if (asked && input.inputMode == InputMode.Keyboard) runCatching { reset.requestFocus() }
+        asked = confirm
+    }
     val fuel = nav?.nextFuel?.takeIf { match != null }
     // "Next fuel": the next station on the track (or the track's end without one) against the range (core FuelCheck)
     val ahead = if (match != null) fuelAhead(nav, tracks, g.rangeKm) else null
@@ -262,7 +277,7 @@ private fun FuelPanel(
                 Text("FUEL", color = NorthstarColors.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Spacer(Modifier.weight(1f))
                 Text("${units.volume(g.tankL, if (units.gallons) 1 else 0)} · ${units.consumption(g.litersPer100Km)}", color = NorthstarColors.Muted, fontSize = 13.sp)
-                GearButton("Tank and consumption", Modifier.padding(start = 6.dp), onClick = onSettings)
+                GearButton("Tank and consumption", Modifier.padding(start = 6.dp).notFramed(), onClick = onSettings)
             }
             // Gauge: pump, range left in segments of 50 km with a marker at the fill level, E / F (screen/DashGauges.kt)
             FuelScale(g.segments(), if (g.tankL > 0) (g.leftL / g.tankL).toFloat().coerceIn(0f, 1f) else 0f, Modifier.fillMaxWidth())
@@ -306,11 +321,11 @@ private fun FuelPanel(
         }
         if (confirm) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WideButton("Cancel", NorthstarColors.Raised, Color.White, Modifier.weight(1f)) { confirm = false }
+                WideButton("Cancel", NorthstarColors.Raised, Color.White, Modifier.weight(1f).focusRequester(reset)) { confirm = false }
                 WideButton("Reset – tank full", NorthstarColors.Trail, NorthstarColors.Night, Modifier.weight(1f)) { FuelTrip.refuel(); confirm = false }
             }
         } else {
-            WideButton("Reset", NorthstarColors.Raised, Color.White) { confirm = true }
+            WideButton("Reset", NorthstarColors.Raised, Color.White, Modifier.fillMaxWidth().focusRequester(reset)) { asked = true; confirm = true }
         }
     }
 }

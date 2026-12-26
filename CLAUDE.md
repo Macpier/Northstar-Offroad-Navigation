@@ -74,9 +74,12 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     (core/remote/RemoteKeyMap.kt, Seite RemoteKeysUi.kt, Prefs "remote"); gezeigt in Settings › Remote (ui/RemoteSection.kt);
                     Tastenlogik in core/remote/RemoteInput.kt, Ausführung in app screen/RemoteSync.kt,
                     Bluetooth-Tasten auch in Popups (Dialoge, Menü-Sheet = eigene Fenster) über app RemoteKeyRouter.kt;
-                    im Popup: Joystick = Rahmen, A = drücken, B = schließen (Back über den Back-Dispatcher des Dialogs,
+                    Joystick = gelber Rahmen auf beiden Dashboards, im Menü und in jedem Popup (app screen/RemoteFrame.kt), nur auf der Karte
+                    allein verschiebt er sie; ein Ausschlag = ein Schritt, der nächste erst nach der Mitte (core remote/StickGate.kt);
+                    A = drücken, B = zurück; Rückfragen nur als Popup oder den Fokus mitnehmen (sonst ist der Rahmen weg). Zurück im Popup (Back über den Back-Dispatcher des Dialogs,
                     ein injizierter Back-Key wirkt mit Predictive Back nicht); Anlernen tauscht bei Konflikt (RemoteKeyMap.teach),
-                    gelber Fokusrahmen = FocusFrameIndication (module-api ui/FocusFrame.kt, über NorthstarTheme)
+                    gelber Fokusrahmen = FocusFrameIndication (module-api ui/FocusFrame.kt, über NorthstarTheme); Knöpfe von Material zeigen ihn
+                    nicht von selbst: `app.northstar.ui.IconButton` bzw. `Modifier.framedOnFocus`; Rückfrage in einer Liste: `rememberQuestionFrame`
 :modules:brouter    Offline-Routing zum Ziel mit eingebautem BRouter-Kern (`brouter-core` von jitpack, eigene Profile in assets/brouter, `lookups.dat`
                     muss zur BRouter-Version passen): BRouterEngine (ohne Android, Test mit erfundenem Straßennetz), läuft im eigenen
                     Prozess `:routing` (RoutingService; NorthstarApp startet dort nichts). Immer an (`alwaysOn`), ohne Schalter und Seite:

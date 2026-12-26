@@ -138,7 +138,7 @@ private fun RailItem(c: SettingsCategory, selected: Boolean, compact: Boolean, o
     val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Box(
         Modifier.fillMaxWidth().height(RAIL_ITEM).depth(shape, bg, if (selected) null else MaterialTheme.colorScheme.outlineVariant, pressed = selected)
-            .clip(shape).clickable(role = Role.Tab, onClickLabel = c.title, onClick = onClick),
+            .clip(shape).clickable(null, frameAround(shape), role = Role.Tab, onClickLabel = c.title, onClick = onClick),
         contentAlignment = if (compact) Alignment.Center else Alignment.CenterStart,
     ) {
         if (compact) Icon(c.icon, c.title, Modifier.size(26.dp), tint = fg)

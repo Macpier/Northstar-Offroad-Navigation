@@ -57,6 +57,7 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
 
     val view: MapView = MapView(context).apply {
         isClickable = true
+        isFocusable = false // clickable makes it so; the frame of a remote would vanish on the map
         mapScaleBar.isVisible = true
         // One scale in the chosen units (the default shows metric and imperial together)
         (mapScaleBar as? DefaultMapScaleBar)?.scaleBarMode = DefaultMapScaleBar.ScaleBarMode.SINGLE

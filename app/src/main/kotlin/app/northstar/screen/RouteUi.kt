@@ -1,5 +1,7 @@
 package app.northstar.screen
 
+import app.northstar.ui.framedOnFocus
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextOverflow
 import app.northstar.ui.depth
 import android.widget.Toast
@@ -144,7 +146,7 @@ internal fun ProfileButton() {
                 DropdownMenuItem(
                     text = { Text(p.label, fontSize = 16.sp, fontWeight = FontWeight.Bold) },
                     onClick = { RouteNavigator.setProfile(p); choosing = false },
-                    modifier = Modifier.heightIn(min = 52.dp),
+                    modifier = Modifier.heightIn(min = 52.dp).framedOnFocus(RectangleShape),
                 )
             }
             AvoidItem("Avoid motorways", avoid.motorways) { RouteNavigator.setAvoid(avoid.copy(motorways = it)) }
@@ -160,7 +162,7 @@ private fun AvoidItem(text: String, on: Boolean, onChange: (Boolean) -> Unit) {
         text = { Text(text, fontSize = 16.sp) },
         trailingIcon = { Switch(on, null) },
         onClick = { onChange(!on) },
-        modifier = Modifier.heightIn(min = 52.dp),
+        modifier = Modifier.heightIn(min = 52.dp).framedOnFocus(RectangleShape),
     )
 }
 

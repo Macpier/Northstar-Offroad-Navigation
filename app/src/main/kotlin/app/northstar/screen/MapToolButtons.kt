@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import app.northstar.ui.NorthstarIcons
+import app.northstar.ui.frameAround
 
 // GPX, search and map theme are buttons in the dock (MapOverlays.kt); this file keeps their shared dialog frame.
 
@@ -54,7 +55,7 @@ internal fun ToolDialog(
                     Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     Box(
                         Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            .clickable(role = Role.Button, onClickLabel = "Close", onClick = onDismiss),
+                            .clickable(null, frameAround(CircleShape), role = Role.Button, onClickLabel = "Close", onClick = onDismiss),
                         contentAlignment = Alignment.Center,
                     ) { Icon(NorthstarIcons.Close, "Close") }
                 }
