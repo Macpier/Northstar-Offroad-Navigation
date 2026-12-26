@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.northstar.routing.RouteNavigator
+import app.northstar.ui.NorthstarColors
 
 // Questions before something the rider would only notice on the road. Windows of their own: the remote's frame moves
 // inside, A presses and B closes them without doing anything.
@@ -31,6 +32,20 @@ internal fun ReverseDialog(tracks: TrackController, onFollow: (key: String?, rev
     }
 }
 
+/** "Stop following" on the GPX page asks like the track info on the map. */
+@Composable
+internal fun StopDialog(tracks: TrackController, onStop: () -> Unit, onDismiss: () -> Unit) {
+    val key = remember { tracks.activeKey }
+    // Arrived or another track meanwhile: nothing to ask any more
+    val stale = key == null || tracks.activeKey != key
+    LaunchedEffect(stale) { if (stale) onDismiss() }
+    if (stale) return
+    ToolDialog("Stop following?", onDismiss, maxWidth = 520.dp) {
+        ToolHint("You are following this track. Northstar will no longer guide you.")
+        Answers("Keep following", onDismiss, "Stop now", NorthstarColors.Danger, NorthstarColors.Night) { onDismiss(); onStop() }
+    }
+}
+
 /** The routing files for a route came while the app was closed: it doesn't start by itself, the rider may want to go somewhere else by now. */
 @Composable
 internal fun RouteReadyDialog(tracks: TrackController) {
@@ -47,9 +62,12 @@ internal fun RouteReadyDialog(tracks: TrackController) {
 
 /** Two large buttons; the one that changes nothing comes first. */
 @Composable
-private fun Answers(no: String, onNo: () -> Unit, yes: String, onYes: () -> Unit) {
+private fun Answers(
+    no: String, onNo: () -> Unit, yes: String, color: Color = MaterialTheme.colorScheme.primary, textColor: Color = MaterialTheme.colorScheme.onPrimary,
+    onYes: () -> Unit,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PanelButton(no, MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, Modifier.weight(1f), onNo)
-        PanelButton(yes, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.weight(1f), onYes)
+        PanelButton(yes, color, textColor, Modifier.weight(1f), onYes)
     }
 }

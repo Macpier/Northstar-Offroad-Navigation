@@ -194,7 +194,7 @@ und "Settings"; er erscheint von selbst, sobald das Menü geschlossen ist.
 
 Tankstellen heißen überall "Fuel on track" (nächste am Track, Strecke am Track) und "Fuel nearby" (nächste rundherum, Luftlinie). Farbe bei "Fuel nearby":
 Luftlinie × 2,5 (core `NearestFuel.MOUNTAIN_DETOUR`, an Pyrenäen-Routen gerechnet), der Vergleich zweier Tankstellen bleibt bei × 1,4.
-Rückfragen `screen/ConfirmDialogs.kt` als eigenes Fenster (Remote: A/B): "Reverse" am gefolgten Track; "Routing files are ready", wenn die App
+Rückfragen `screen/ConfirmDialogs.kt` als eigenes Fenster (Remote: A/B): "Reverse" am gefolgten Track; "Stop following" auf der GPX-Seite; "Routing files are ready", wenn die App
 während des Downloads geschlossen wurde (`routing/WaitingRoute.kt`, Prefs "waitingRoute", nicht im Backup) – startet dann nie von selbst.
 
 Fadenkreuz: springt nach `Settings.crosshairSeconds` (Aus/10/30/60 s) ohne Bedienung zur Position zurück, auch im Stand
