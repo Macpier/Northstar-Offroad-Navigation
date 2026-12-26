@@ -116,7 +116,7 @@ internal fun SearchDialog(
             SourceChip("Maps (offline)", online == null) { sourceLabel = null }
             for (s in onlineSearches) SourceChip(s.label, online === s) { sourceLabel = s.label; category = null }
         }
-        // Categories: the nearest fuel station, café, hotel first (no typing needed). Hidden while typing: with the
+        // Categories: the nearest fuel station, café, hotel … first (no typing needed). Hidden while typing: with the
         // keyboard open in landscape they would leave room for only one result
         if (online == null && query.isEmpty()) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (c in SearchCategory.entries) {
@@ -143,7 +143,7 @@ internal fun SearchDialog(
             online != null && list!!.isEmpty() && query.trim().length >= 3 -> ToolHint("Nothing found online")
             online != null && list!!.isEmpty() -> ToolHint("Searches addresses and places online – type at least 3 letters")
             list == null -> ToolHint("Searching the maps …")
-            list.isEmpty() && category != null -> ToolHint("No ${category!!.label.lowercase()} in the maps within ~${units.distance(10_000.0, 0)}")
+            list.isEmpty() && category != null -> ToolHint("No ${category!!.label.lowercase()} in the maps within ~${units.distance(category!!.reachM, 0)}")
             list.isEmpty() && query.trim().length >= 2 -> ToolHint("Nothing found in the maps around here")
             list.isEmpty() -> ToolHint("Searches the installed maps (offline): towns within ~${units.distance(100_000.0, 0)}, streets and places within ~${units.distance(10_000.0, 0)}")
             else -> LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.5f).dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -186,10 +186,20 @@ private fun SourceChip(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+private val CHIP_BLUE = 0xFF1E88E5.toInt()
+
 @Composable
 private fun CategoryChip(c: SearchCategory, selected: Boolean, onClick: () -> Unit) {
-    val kind = when (c) { SearchCategory.FUEL -> PoiKind.FUEL; SearchCategory.CAFE -> PoiKind.FOOD; SearchCategory.HOTEL -> PoiKind.LODGING }
-    val icon = remember(kind) { PoiIcons().androidBitmap(kind, 0xFF1E88E5.toInt(), 72).asImageBitmap() }
+    val icon = remember(c) {
+        val icons = PoiIcons()
+        when (c) {
+            SearchCategory.FUEL -> icons.androidBitmap(PoiKind.FUEL, CHIP_BLUE, 72)
+            SearchCategory.CAFE -> icons.cafe(CHIP_BLUE, 72)
+            SearchCategory.HOTEL -> icons.androidBitmap(PoiKind.LODGING, CHIP_BLUE, 72)
+            SearchCategory.RESTAURANT -> icons.androidBitmap(PoiKind.FOOD, CHIP_BLUE, 72)
+            SearchCategory.WORKSHOP -> icons.androidBitmap(PoiKind.REPAIR, CHIP_BLUE, 72)
+        }.asImageBitmap()
+    }
     Row(
         Modifier.heightIn(min = 52.dp)
             .depth(CircleShape, if (selected) MaterialTheme.colorScheme.primary else NorthstarColors.Tile, null, pressed = selected).clip(CircleShape)

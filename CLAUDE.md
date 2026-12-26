@@ -129,9 +129,10 @@ und danach `--ei key_release 136` (19–22 Joystick, 66 A, 111 B, 136/137 Wippe)
 Wegweiser in `:app` (`app/src/main/kotlin/app/northstar/`) und `:core` – wo was liegt:
 
 ```
-core/…/core/search/   Ortssuche als reine Logik: PlaceClassifier (OSM-Tags → Ort, Kategorien Tankstelle/Café/Hotel),
+core/…/core/search/   Ortssuche als reine Logik: PlaceClassifier (OSM-Tags → Ort, Kategorien Tankstelle/Café/Hotel/Restaurant/Werkstatt; OpenAndroMaps kennt
+                      nur Händler, `shop=motorcycle`/`shop=car`, keine reinen Werkstätten),
                       PlaceSearch (Treffer sortieren, nächste einer Kategorie), distanceLabel
-search/               MapSearch (liest Namen/POIs aus den installierten Karten), Destination (gewähltes Ziel, gespeichert;
+search/               MapSearch (liest Namen/POIs aus den installierten Karten, POIs erst ab Zoom 16 vollständig), Destination (gewähltes Ziel, gespeichert;
                       Startpunkt fürs spätere Routing mit BRouter/GraphHopper)
 map/                  alles, was Mapsforge zeichnet: NorthstarMap (Karte + Layer), TracksLayer (eigene POIs, Start/Ziel in `symbols` über den Kartensymbolen), PositionLayer,
                       DestinationLayer (Ziel-Pin), PoiIcons (Garmin-<sym> → eigene Symbole)
