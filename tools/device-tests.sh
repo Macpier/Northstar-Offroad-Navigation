@@ -26,8 +26,11 @@ FAILED=0
 run() {
   local out
   echo "== $1"
+  # The 7" screen of the remote's tests (see RemoteFrameDeviceTest.open)
+  case $1 in RemoteFrame*) adb shell wm size 800x1280; adb shell wm density 216; sleep 5 ;; esac
   out=$(adb shell am instrument -w -e class "$CODE.device.$1" $RUNNER) || true
   echo "$out"
+  case $1 in RemoteFrame*) adb shell wm size reset; adb shell wm density reset; sleep 5 ;; esac
   # "am instrument" reports success even when tests fail
   grep -q '^OK (' <<<"$out" || FAILED=1
 }

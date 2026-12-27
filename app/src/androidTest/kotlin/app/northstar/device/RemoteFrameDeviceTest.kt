@@ -65,7 +65,9 @@ class RemoteFrameDeviceTest {
 
     @Before
     fun open() {
-        shell("wm size 800x1280"); shell("wm density 213")
+        // Just under 600 dp: from there on Android has a taskbar, which sometimes stayed over the bottom of the app.
+        // Already set by device-tests.sh, once for all tests, because the taskbar is made anew at every change
+        shell("wm size 800x1280"); shell("wm density 216")
         shell("settings put secure immersive_mode_confirmations confirmed") // Android's "Viewing full screen" would take the keys
         shell("wm set-ignore-orientation-request false")
         Settings(context).apply { orientation = ScreenOrientation.LANDSCAPE; dashboard = true; appsDashboard = true }
@@ -79,7 +81,7 @@ class RemoteFrameDeviceTest {
     }
 
     @After
-    fun close() { app.close(); shell("wm size reset"); shell("wm density reset") }
+    fun close() = app.close()
 
     @Test
     fun dashboardOneStepPerPush() {
