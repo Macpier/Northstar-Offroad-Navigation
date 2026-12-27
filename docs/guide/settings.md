@@ -174,7 +174,7 @@ What the joystick reaches on the dashboard. The dashed lines are drawn into the 
 - **One push, one step:** let the joystick go back to the middle, then push again for the next button.
 - **The first push** on a dashboard only shows the frame, on “GPX”. It goes away after 10 seconds without a push or when you touch the screen.
 - **Exit** asks first when you press it with the remote, so that one wrong press does not end the navigation.
-- **Only by touch:** the pencil and the bin in the GPX list, the “×” of the destination, the gears and the rev bar on the dashboard (their pages are in the settings too), the widget on the apps dashboard, and text fields.
+- **Only by touch:** the eye, the pencil and the bin in the GPX list, the “×” of the destination, the gears and the rev bar on the dashboard (their pages are in the settings too), the widget on the apps dashboard, and text fields.
 
 ## LoRa
 
