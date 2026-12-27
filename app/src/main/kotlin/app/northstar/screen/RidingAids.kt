@@ -79,7 +79,7 @@ internal fun FuelWarningBanner(nav: NavState?, tracks: TrackController, settings
     LaunchedEffect(short, f?.stationKm == null) { hidden = false }
     if (!short || hidden) return
     val range = "range ${units.fromKm(trip.gauge.rangeKm).toInt()} ${units.distanceUnit}"
-    val text = f!!.stationKm?.let { "Next fuel on track ${units.fromKm(it).toInt()} ${units.distanceUnit} · $range" } ?: "No fuel on track · $range"
+    val text = f!!.stationKm?.let { "Fuel on track in ${units.fromKm(it).toInt()} ${units.distanceUnit} · $range" } ?: "No fuel on track · $range"
     Banner(text, "OK", color = Color(0xF0E65100), onClose = null) { hidden = true }
 }
 

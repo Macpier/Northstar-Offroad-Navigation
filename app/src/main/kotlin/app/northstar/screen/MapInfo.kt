@@ -68,6 +68,7 @@ internal fun MapTrackDialog(
     val (entry, track) = tracks.find(key) ?: run { LaunchedEffect(key) { onDismiss() }; return }
     val quiet = MaterialTheme.colorScheme.surfaceContainerHighest
     var stopping by remember(key) { mutableStateOf(false) }
+    var reversing by remember(key) { mutableStateOf(false) }
     TrackInfoDialog(
         track, { trackSummary(it, tracks, map) }, tracks.colors[key] ?: 0, { tracks.setColor(key, it) },
         onShow = { onDismiss(); camera.showArea(track.boundingBox) }, title = entry.title, showOnMap = !stopping,
@@ -78,7 +79,7 @@ internal fun MapTrackDialog(
                 PanelButton("Stop now", NorthstarColors.Danger, NorthstarColors.Night, Modifier.weight(1f)) { onDismiss(); onFollow(null, false) }
                 PanelButton("Keep following", quiet, Color.White, Modifier.weight(1f)) { stopping = false }
             } else if (key == tracks.activeKey) {
-                PanelButton("Reverse", quiet, Color.White, Modifier.weight(1f)) { onDismiss(); onFollow(key, !tracks.activeReversed) }
+                PanelButton("Reverse", quiet, Color.White, Modifier.weight(1f)) { reversing = true }
                 PanelButton("Stop following", quiet, Color.White, Modifier.weight(1f)) { stopping = true }
             } else {
                 PanelButton("Start", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary, Modifier.weight(1f)) { onDismiss(); onStart(key) }
@@ -86,6 +87,7 @@ internal fun MapTrackDialog(
         },
         onDismiss = onDismiss,
     )
+    if (reversing) ReverseDialog(tracks, { k, r -> onDismiss(); onFollow(k, r) }) { reversing = false }
 }
 
 /** A POI tapped on the map: its info with "Navigate here", the same as in the point menu ([MapPointDialog]); [onSave]: not an own POI yet. */

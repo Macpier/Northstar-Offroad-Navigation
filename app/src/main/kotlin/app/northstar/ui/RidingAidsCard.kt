@@ -24,9 +24,9 @@ internal fun RidingAidsCard(s: Settings) {
         Divider()
         ToggleRow("Quick waypoint", "Hold B on the remote: saves your position with the time into “My POIs” (and the sync folder)", s.markWaypoint) { s.markWaypoint = it }
         Divider()
-        ToggleRow("Next fuel warning", "Warns when the next fuel station on the track is beyond your range", s.fuelWarning) { s.fuelWarning = it }
+        ToggleRow("Fuel on track warning", "Warns when the next fuel station on the track is beyond your range", s.fuelWarning) { s.fuelWarning = it }
         Divider()
-        ToggleRow("Nearest fuel station", "Direction and straight distance to the nearest fuel station; with a track only if it is clearly nearer than the next one on it. Tap it to navigate there", s.nearestFuel) { s.nearestFuel = it }
+        ToggleRow("Fuel nearby", "Direction and straight distance to the nearest fuel station; with a track only if it is clearly nearer than the next one on it. Tap it to navigate there", s.nearestFuel) { s.nearestFuel = it }
         Divider()
         ToggleRow("Daylight", "Sunset and daylight left in the status line (calculated offline)", s.daylight) { s.daylight = it }
     }

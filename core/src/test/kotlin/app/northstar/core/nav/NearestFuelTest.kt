@@ -89,10 +89,11 @@ class NearestFuelTest {
 
     @Test
     fun `range against the road, longer than the straight line`() {
-        val n = NearestFuel(FuelStation(46.0, 14.5, null), 50_000.0, 0.0) // about 70 km by road
-        assertEquals(FuelLevel.SHORT, n.level(60.0))
-        assertEquals(FuelLevel.TIGHT, n.level(80.0))
-        assertEquals(FuelLevel.OK, n.level(120.0))
+        val n = NearestFuel(FuelStation(46.0, 14.5, null), 10_000.0, 0.0) // in the mountains up to about 25 km by road
+        assertEquals(FuelLevel.SHORT, n.level(24.0))
+        assertEquals(FuelLevel.TIGHT, n.level(26.0))
+        assertEquals(FuelLevel.TIGHT, n.level(50.0), "was green with a detour of 1.4")
+        assertEquals(FuelLevel.OK, n.level(56.0))
         assertNull(n.level(Double.NaN))
     }
 }

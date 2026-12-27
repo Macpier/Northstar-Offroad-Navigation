@@ -105,7 +105,7 @@ private fun ClimbTile(s: TrackSummary, modifier: Modifier) {
 private fun FuelTile(count: Int, progress: TrackProgress?, modifier: Modifier) {
     Tile(modifier) {
         val next = progress?.nextFuelM
-        FigureLabel(NorthstarIcons.Fuel, if (next != null) "Next fuel" else "Fuel")
+        FigureLabel(NorthstarIcons.Fuel, if (next != null) "Fuel on track" else "Fuel")
         if (next != null) {
             FigureValue(units.longDistanceNumber(next), units.distanceUnit)
             FigureNote(progress.nextFuelName ?: plural(count, "station") + " near the track")

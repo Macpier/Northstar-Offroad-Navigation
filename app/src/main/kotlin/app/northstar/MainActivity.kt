@@ -28,6 +28,7 @@ import app.northstar.location.NavService
 import app.northstar.screen.MapScreen
 import android.view.MotionEvent
 import app.northstar.screen.zoomKeys
+import app.northstar.routing.RouteNavigator
 import app.northstar.settings.Settings
 import app.northstar.settings.applyUnits
 import app.northstar.ui.NorthstarDarkTheme
@@ -42,10 +43,14 @@ class MainActivity : ComponentActivity() {
     /** GPX file opened/shared from another app that still has to be imported. */
     private val incomingGpx: MutableState<Uri?> = mutableStateOf(null)
 
+    /** Stands for this screen in [RouteNavigator.screen]. */
+    private val routeScreen = Any()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The app's start work, in case it still waited for the device to be unlocked (early autostart)
         (application as NorthstarApp).ensureStarted()
+        RouteNavigator.screen = routeScreen
         // Again at every start of the screen: the units or the device's region may have changed
         Settings(this).applyUnits(this)
         enableEdgeToEdge()
@@ -111,7 +116,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         // App is really finishing (not just rotated/covered) → stop the GPS service too
-        if (isFinishing) NavService.stop(this)
+        if (isFinishing) {
+            NavService.stop(this)
+            if (RouteNavigator.screen === routeScreen) RouteNavigator.screen = null
+        }
         super.onDestroy()
     }
 
