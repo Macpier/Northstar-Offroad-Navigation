@@ -228,7 +228,7 @@ internal fun DestinationCard(place: NamedPlace, from: LatLong?, onShow: () -> Un
     ) {
         Box(Modifier.size(12.dp).clip(CircleShape).background(Color(0xFFE53935)))
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Text(place.name, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(place.name, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
             val d = from?.let { distanceMeters(GeoPoint(it.latitude, it.longitude), GeoPoint(place.lat, place.lon)) }
             // Distance first: in the narrow dashboard map the end is cut off
             Text(listOfNotNull(d?.let(::distanceLabel), place.kind).joinToString(" · "), color = Color(0xFFB0BEC5), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

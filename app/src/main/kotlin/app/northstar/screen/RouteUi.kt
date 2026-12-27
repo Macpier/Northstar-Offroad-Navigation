@@ -5,6 +5,8 @@ import app.northstar.ui.depth
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -108,7 +110,8 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
     val nav by LocationHub.state.collectAsState()
     val distance = nav?.fix?.let { distanceMeters(GeoPoint(it.lat, it.lon), GeoPoint(destination.lat, destination.lon)) }
     val a = active
-    Column(modifier.mapCard().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    // Scrolls where the map is too low for all of it: nothing is out of reach
+    Column(modifier.mapCard().verticalScroll(rememberScrollState()).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         when {
             busy != null -> {
                 Text(busy!!, color = Color.White, fontSize = 15.sp, modifier = Modifier.padding(6.dp))
@@ -121,11 +124,12 @@ internal fun RoutePanel(destination: NamedPlace, onOpenModule: (String) -> Unit,
             else -> {
                 // Stays until the next try: the rider may not look at the screen when the offline router gives up
                 // Files missing: what to do about it comes first, in the narrow card there is no room for more
-                if (missing?.goal?.isSame(RouteGoal(destination)) != true) {
+                val noFiles = missing?.goal?.isSame(RouteGoal(destination)) == true
+                if (!noFiles) {
                     ProfileButton()
                     Text("Navigate", color = Color(0xFFB0BEC5), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 6.dp))
                 }
-                RouterButtons(RouteGoal(destination), distance, onOpenModule, failed = tooFar == destination, onLater = onLater) { RouteNavigator.start(it, destination) }
+                RouterButtons(RouteGoal(destination), distance, onOpenModule, failed = tooFar == destination, onLater = onLater, offline = !noFiles) { RouteNavigator.start(it, destination) }
             }
         }
     }
@@ -176,14 +180,15 @@ private fun AvoidItem(text: String, on: Boolean, onChange: (Boolean) -> Unit) {
  * One button per routing function (offline first), symbol and name: device = offline, cloud = online. A switched-on one
  * starts the route ([onStart]); a switched-off one is shown dimmed and opens its settings page ([onOpenModule]). Above them
  * what stands in the way of offline routing: too far ([distanceM], straight line; [failed] = it just gave up), files missing.
+ * [offline] = false leaves its button out: without the files it can only fail, and the route starts by itself once they are there.
  */
 @Composable
 internal fun RouterButtons(
     goal: RouteGoal, distanceM: Double?, onOpenModule: (String) -> Unit, failed: Boolean = false, onLater: (() -> Unit)? = null,
-    onStart: (RouteProvider) -> Unit,
+    offline: Boolean = true, onStart: (RouteProvider) -> Unit,
 ) {
     val enabled by Modules.enabled.collectAsState()
-    val routers = Modules.all.filter { it.routeProvider != null }.sortedBy { it.routeProvider!!.online }
+    val routers = Modules.all.filter { m -> m.routeProvider?.let { it.online || offline } == true }.sortedBy { it.routeProvider!!.online }
     OfflineReachHint(distanceM, failed)
     MissingRoutingFiles(goal, onLater)
     BoxWithConstraints {
