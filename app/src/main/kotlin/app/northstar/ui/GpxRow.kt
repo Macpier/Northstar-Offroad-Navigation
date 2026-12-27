@@ -64,7 +64,7 @@ internal fun GpxRow(
             val narrow = maxWidth < NARROW_ROW
             Column {
                 Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onClick)
+                    Modifier.fillMaxWidth().buttonsInside().clickable(onClick = onClick)
                         .padding(start = 10.dp, end = 6.dp, top = 10.dp, bottom = if (narrow) 2.dp else 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

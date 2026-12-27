@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import app.northstar.ui.buttonsInside
 import app.northstar.ui.depth
 import app.northstar.ui.NorthstarColors
 import app.northstar.core.units
@@ -222,7 +223,7 @@ private fun CategoryChip(c: SearchCategory, selected: Boolean, onClick: () -> Un
 @Composable
 internal fun DestinationCard(place: NamedPlace, from: LatLong?, onShow: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xF01B1F24)).clickable(onClick = onShow)
+        modifier.clip(RoundedCornerShape(16.dp)).background(Color(0xF01B1F24)).buttonsInside().clickable(onClick = onShow)
             .padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
