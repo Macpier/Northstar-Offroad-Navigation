@@ -399,7 +399,8 @@ class RemoteFrameDeviceTest {
 
     /** The yellow frame is on the screen at the framed button. */
     private fun drawn(): Boolean {
-        repeat(5) {
+        // The list may still be scrolling the button into sight: on a slow emulator that takes a while
+        repeat(20) {
             pause(150)
             val box = onMain {
                 for (root in WindowInspector.getGlobalWindowViews().reversed().flatMap(::roots)) {
@@ -412,7 +413,7 @@ class RemoteFrameDeviceTest {
             } ?: return false
             val shot = instrumentation.uiAutomation.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false) ?: return@repeat
             box.inset(-12, -12)
-            if (!box.intersect(0, 0, shot.width, shot.height)) return false
+            if (!box.intersect(0, 0, shot.width, shot.height)) return@repeat
             val px = IntArray(box.width() * box.height()).also { shot.getPixels(it, 0, box.width(), box.left, box.top, box.width(), box.height()) }
             if (px.count { abs(Color.red(it) - 0xFF) < 12 && abs(Color.green(it) - 0xC9) < 12 && abs(Color.blue(it) - 0x4D) < 16 } > 150) return true
         }
