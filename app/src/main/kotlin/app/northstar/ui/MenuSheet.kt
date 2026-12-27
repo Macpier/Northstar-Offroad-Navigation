@@ -377,7 +377,7 @@ private fun MapsPage(
 @Composable
 private fun MapRow(map: MapStorage.MapEntry, onRemove: (MapStorage.MapEntry) -> Unit, extra: @Composable () -> Unit = {}) {
     var confirm by remember(map.id) { mutableStateOf(false) }
-    val frame = rememberQuestionFrame(confirm)
+    val frame = rememberQuestionFrame(confirm) { confirm = false }
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(NorthstarIcons.Map, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.weight(1f).padding(start = 14.dp)) {

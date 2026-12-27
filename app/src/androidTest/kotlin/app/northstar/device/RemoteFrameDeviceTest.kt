@@ -213,6 +213,9 @@ class RemoteFrameDeviceTest {
         // The question takes the frame along, first to the answer that keeps the file, and gives it back
         push(A); assertFramed("Cancel")
         push(A); assertFramed("Delete file"); assertTrue("the file is still there", shown("Following"))
+        // B is "no" too: it closes the question, not the page
+        push(A); assertFramed("Cancel")
+        push(B); assertFramed("Delete file"); assertTrue("the page is still open", shown("Following")); assertTrue("the question is closed", !shown("Cancel"))
         push(LEFT); assertTrue("back on the row: ${framed()}", framed().orEmpty().contains("Test track"))
         // The POIs of the file: open the list, then a POI's own buttons
         reach(DOWN, "the POIs' row") { it.contains("1 POI") }
@@ -292,6 +295,36 @@ class RemoteFrameDeviceTest {
             assertTrue("$seen", "Download routing files" in seen)
         } finally {
             instrumentation.runOnMainSync { RouteNavigator.stop(); Destination.set(null) }
+            gps.stop(); thread.join(3_000)
+        }
+    }
+
+    /** Map moved away on the dashboard: the frame goes from card to card and passes the crosshair by, A without a frame opens its menu. */
+    @Test
+    fun crosshairIsPassedBy() {
+        shell("appops set ${context.packageName} android:mock_location allow")
+        val line = (0..50).map { TrackPoint(40.0 + it * 0.001, -40.0) }
+        val gps = DemoRide(context).apply { ride(line, 300.0) }
+        val thread = gps.start()
+        try {
+            waitUntil("a position") { LocationHub.state.value != null }
+            instrumentation.runOnMainSync { Destination.set(NamedPlace("Somewhere", "Map point", line.last().lat, line.last().lon)) }
+            waitUntil("the destination") { shown("Remove destination") }
+            pause(1_000)
+            push(RIGHT); push(LEFT); assertFramed("Map")
+            reach(UP, "the destination") { it.contains("Somewhere") }
+            push(A); waitUntil("the map shows it") { shown("Back to my position") && shown("Menu for this point") }
+            pause(500)
+            val seen = mutableListOf<String?>()
+            for (key in listOf(DOWN, DOWN, DOWN, DOWN, DOWN, UP, UP, UP, UP, UP, RIGHT, LEFT, DOWN, RIGHT, LEFT, UP)) {
+                push(key); seen += framed(); assertTrue("focused, but no frame to see: ${framed()}", drawn())
+            }
+            assertTrue("$seen", seen.none { it == null || "Menu for this point" in it })
+            assertTrue("the way back is reached: $seen", seen.any { "Back to my position" in it.orEmpty() })
+            push(B); waitUntil("the frame is gone") { framed() == null }
+            push(A); waitUntil("the point menu") { shown("Navigate here") }
+        } finally {
+            instrumentation.runOnMainSync { Destination.set(null) }
             gps.stop(); thread.join(3_000)
         }
     }

@@ -134,7 +134,7 @@ internal fun CompanionSection(maps: List<MapStorage.MapEntry>, c: CompanionUi, d
                     Text("${plural(usage.unused.size, "file")} · ${mb(usage.unused.values.sum())}", style = MaterialTheme.typography.bodySmall, color = note)
                 }
                 var confirm by remember { mutableStateOf(false) }
-                val frame = rememberQuestionFrame(confirm)
+                val frame = rememberQuestionFrame(confirm) { confirm = false }
                 if (confirm) DangerButton("Delete", Modifier.focusRequester(frame.no)) { confirm = false; c.onDelete(usage.unused.keys) }
                 else IconButton(onClick = { confirm = true }, modifier = Modifier.focusRequester(frame.asked)) { Icon(NorthstarIcons.Delete, "Delete routing files", tint = note) }
             }

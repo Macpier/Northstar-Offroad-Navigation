@@ -269,7 +269,8 @@ internal fun MapOverlays(
             Box(Modifier.fillMaxSize().border(6.dp, Color(0xE6D50000), RoundedCornerShape(if (panels) 16.dp else 0.dp)))
         }
         // Map moved away from the position: crosshair in the middle, a tap opens the point menu (navigate, save as POI)
-        if (!camera.follow && !pointOpen) MapCrosshair(Modifier.align(Alignment.Center), onPoint)
+        // On the dashboards the remote's frame passes it by (cards and dock can cover it): there A without a frame opens the menu
+        if (!camera.follow && !pointOpen) MapCrosshair(Modifier.align(Alignment.Center).then(if (barShown) Modifier.notFramed() else Modifier), onPoint)
 
         val edge = 8.dp
         val cardWidth = if (maxWidth < 400.dp) 156.dp else 180.dp

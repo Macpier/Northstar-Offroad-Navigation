@@ -1,5 +1,6 @@
 package app.northstar.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,9 +21,13 @@ class QuestionFrame internal constructor() {
     val asked = FocusRequester()
 }
 
-/** [open]: the question is shown. By touch nothing happens. */
+/**
+ * [open]: the question is shown. The frame only moves without touch. Back (the remote's B too) means "no": it closes the
+ * question with [onClose], not the page around it.
+ */
 @Composable
-fun rememberQuestionFrame(open: Boolean): QuestionFrame {
+fun rememberQuestionFrame(open: Boolean, onClose: () -> Unit): QuestionFrame {
+    if (open) BackHandler(onBack = onClose) // only registered now, so it comes before the handlers of the page and its search
     val frame = remember { QuestionFrame() }
     val input = LocalInputModeManager.current
     var wasOpen by remember { mutableStateOf(open) }

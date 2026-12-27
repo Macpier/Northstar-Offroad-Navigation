@@ -109,7 +109,7 @@ internal fun RideLogPage(host: ModuleHost) {
 @Composable
 private fun LogRow(f: File, bytes: Long, onReplay: () -> Unit, onShare: () -> Unit, onSave: () -> Unit, onDelete: () -> Unit) {
     var confirm by remember(f) { mutableStateOf(false) }
-    val frame = rememberQuestionFrame(confirm)
+    val frame = rememberQuestionFrame(confirm) { confirm = false }
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(f.nameWithoutExtension.removePrefix("ride-log_"), style = MaterialTheme.typography.bodyLarge)

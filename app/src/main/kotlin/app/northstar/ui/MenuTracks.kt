@@ -242,7 +242,7 @@ private fun TitleWithGear(title: String, extra: (@Composable () -> Unit)? = null
 @Composable
 private fun PoiCard(entry: GpxRepository.Entry, own: Boolean, hidden: Set<String>, actions: TrackActions, open: Boolean, onOpen: () -> Unit) {
     var confirmDelete by remember(entry.file.name) { mutableStateOf(false) }
-    val frame = rememberQuestionFrame(confirmDelete)
+    val frame = rememberQuestionFrame(confirmDelete) { confirmDelete = false }
     val wpts = entry.gpx.waypoints
     val shown = wpts.count { PoiVisibility.isShown(hidden, entry.poiKey, it) }
     GpxRow(
@@ -272,7 +272,7 @@ private fun PoiCard(entry: GpxRepository.Entry, own: Boolean, hidden: Set<String
 @Composable
 private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey: String?, query: String, actions: TrackActions) {
     var confirmDelete by remember(entry.file.name) { mutableStateOf(false) }
-    val frame = rememberQuestionFrame(confirmDelete)
+    val frame = rememberQuestionFrame(confirmDelete) { confirmDelete = false }
     val tracks = entry.gpx.tracks
     val keys = remember(entry) { tracks.indices.map { entry.trackKey(it) } }
     val multi = tracks.size > 1
