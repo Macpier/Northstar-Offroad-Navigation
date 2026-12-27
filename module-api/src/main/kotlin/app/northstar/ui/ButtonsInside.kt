@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 /**
  * Before the click of a row that holds more buttons (a line of the GPX page: the bin, the eye, "Start"). Compose moves
  * the focus only between neighbours, never into a focused button – the remote's frame would never get to them. So right
- * goes from the row to its first button, left from the first button back to the row; up and down go on to the next row.
+ * goes from the row to its first button, left from the first button back to the row, right ends at the last one; up and down go on to the next row.
  */
 @Composable
 fun Modifier.buttonsInside(): Modifier {
@@ -28,7 +28,7 @@ fun Modifier.buttonsInside(): Modifier {
     var inside by remember { mutableStateOf(false) }
     return this
         .onFocusChanged { onRow = it.isFocused; inside = it.hasFocus && !it.isFocused }
-        .focusProperties { onExit = { if (inside && requestedFocusDirection == FocusDirection.Left) cancelFocusChange() } }
+        .focusProperties { onExit = { if (inside && (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right)) cancelFocusChange() } }
         .onKeyEvent {
             if (it.type != KeyEventType.KeyDown) false
             else when (it.key) {

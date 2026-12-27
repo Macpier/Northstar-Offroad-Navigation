@@ -28,6 +28,7 @@ import app.northstar.core.search.NamedPlace
 import app.northstar.guide.DemoRide
 import app.northstar.location.LocationHub
 import app.northstar.module.RouteProvider
+import app.northstar.core.route.RoutingException
 import app.northstar.routing.RouteNavigator
 import app.northstar.search.Destination
 import app.northstar.core.remote.RemoteKeys
@@ -72,6 +73,7 @@ class RemoteFrameDeviceTest {
         waitUntil("the dashboard") { shown("Exit") }
         // On a new device the menu can open by itself (no maps yet): start from the dashboard
         repeat(3) { if (shown("Back")) { shell("input keyevent 4"); pause(800) } }
+        pause(1_000) // the remote is listened to once the map screen has settled
     }
 
     @After
@@ -184,7 +186,8 @@ class RemoteFrameDeviceTest {
         assertEquals("focused, but no frame to see", emptyList<String>(), unseen.distinct())
         // A tile with a gear inside
         onMain { click("Map") }; pause(500); push(RIGHT)
-        reach(DOWN, "the tile", 30) { it.startsWith("Map POIs") }
+        reach(DOWN, "the tile's row", 30) { it.startsWith("High contrast") }
+        push(RIGHT); assertTrue("the tile: ${framed()}", framed().orEmpty().startsWith("Map POIs"))
         push(RIGHT); assertFramed("Map POI categories")
         push(LEFT); assertTrue("back on the tile: ${framed()}", framed().orEmpty().startsWith("Map POIs"))
     }
@@ -196,13 +199,13 @@ class RemoteFrameDeviceTest {
         push(RIGHT); push(A)
         waitUntil("the track") { shown("Following") }
         pause(800)
-        val seen = (1..8).map { push(DOWN); assertTrue("focused, but no frame to see: ${framed()}", drawn()); framed() }
-        assertTrue("the frame gets down to the track: $seen", seen.any { it.orEmpty().contains("Test track") || it in listOf("Reverse or stop", "Track info", "Delete file") })
         // Into the row and through all its buttons, only with the joystick
-        reach(DOWN, "the track's row") { it.contains("Test track") }
+        reach(DOWN, "the track's row") { it.contains("Test track") && !it.contains("1 POI") }
+        assertTrue("no frame to see on the row", drawn())
         val buttons = mutableListOf<String?>()
-        do { push(RIGHT); buttons += framed(); assertTrue("focused, but no frame to see: ${framed()}", drawn()) } while (framed() != "Reverse or stop" && buttons.size < 10)
-        assertTrue("$buttons", buttons.containsAll(listOf("Delete file", "Track info", "Reverse or stop")))
+        do { push(RIGHT); buttons += framed(); assertTrue("focused, but no frame to see: ${framed()}", drawn()) } while (framed() != FOLLOWING && buttons.size < 10)
+        assertTrue("$buttons", buttons.containsAll(listOf("Delete file", "Track info", FOLLOWING)))
+        push(RIGHT); assertFramed(FOLLOWING) // the row ends here
         push(A); waitUntil("the choice") { shown("Reverse direction") && shown("Stop following") }
         pause(800); push(B); waitUntil("the choice is closed") { !shown("Stop following") }
         pause(500)
@@ -228,8 +231,7 @@ class RemoteFrameDeviceTest {
         push(RIGHT); push(A)
         waitUntil("the track") { shown("Test track") }
         pause(800)
-        push(DOWN)
-        reach(DOWN, "the track's row") { it.contains("Test track") }
+        reach(DOWN, "the track's row") { it.contains("Test track") && !it.contains("1 POI") }
         reach(RIGHT, "Start") { it == "Start" }
         push(A)
         waitUntil("the start dialog") { shown("Start: Test track") }
@@ -260,6 +262,34 @@ class RemoteFrameDeviceTest {
             push(LEFT); assertTrue("back on the card: ${framed()}", framed().orEmpty().contains("Somewhere"))
             push(RIGHT); push(A)
             waitUntil("no destination") { !shown("Remove destination") }
+        } finally {
+            instrumentation.runOnMainSync { RouteNavigator.stop(); Destination.set(null) }
+            gps.stop(); thread.join(3_000)
+        }
+    }
+
+    /** The panel below the destination while routing files are missing: every button of it, down with the joystick and back up to the card. */
+    @Test
+    fun missingRoutingFiles() {
+        shell("appops set ${context.packageName} android:mock_location allow")
+        val line = (0..50).map { TrackPoint(40.0 + it * 0.001, -40.0) }
+        val gps = DemoRide(context).apply { ride(line, 300.0) }
+        val thread = gps.start()
+        try {
+            val goal = NamedPlace("Somewhere with a long name, far out in the Atlantic Ocean", "Map point", line.last().lat, line.last().lon)
+            waitUntil("a position") { LocationHub.state.value != null }
+            instrumentation.runOnMainSync { Destination.set(goal); RouteNavigator.start(Router(line, missing = listOf("W40_N40")), goal) }
+            waitUntil("the missing files") { shown("Download routing files") }
+            pause(1_500)
+            push(RIGHT); push(LEFT); assertFramed("Map")
+            reach(UP, "the destination") { it.contains("Somewhere") }
+            push(A); pause(500) // opens the panel again, should its 20 s be over
+            val seen = mutableListOf<String>()
+            repeat(5) { push(DOWN); seen += framed().toString(); assertTrue("focused, but no frame to see: ${framed()}", drawn()) }
+            for (button in listOf("Download routing files", "Not now", "Online")) {
+                if (onMain { nodes().any { n -> words(n).any { it == button } } }) assertTrue("$button not reached: $seen", seen.any { button in it })
+            }
+            assertTrue("$seen", "Download routing files" in seen)
         } finally {
             instrumentation.runOnMainSync { RouteNavigator.stop(); Destination.set(null) }
             gps.stop(); thread.join(3_000)
@@ -325,10 +355,13 @@ class RemoteFrameDeviceTest {
         pause(1_000)
     }
 
-    private class Router(private val line: List<TrackPoint>) : RouteProvider {
+    private class Router(private val line: List<TrackPoint>, private val missing: List<String> = emptyList()) : RouteProvider {
         override val label = "Offline"
         override val online = false
-        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid) = Route(line, emptyList())
+        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid): Route {
+            if (missing.isNotEmpty()) throw RoutingException("files missing", missingFiles = missing)
+            return Route(line, emptyList())
+        }
     }
 
     // ---- the remote ----
@@ -423,6 +456,7 @@ class RemoteFrameDeviceTest {
     private companion object {
         val TRACK = """<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="40.01" lon="-40.01"><name>Test point</name></wpt><trk><name>Test track</name><trkseg>""" +
             (0..50).joinToString("") { """<trkpt lat="${40.0 + it * 0.001}" lon="-40.0"/>""" } + "</trkseg></trk></gpx>"
+        const val FOLLOWING = "Following Reverse or stop"
         const val UP = RemoteKeys.DPAD_UP
         const val DOWN = RemoteKeys.DPAD_DOWN
         const val LEFT = RemoteKeys.DPAD_LEFT
