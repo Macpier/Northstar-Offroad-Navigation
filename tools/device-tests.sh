@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Device tests (app/src/androidTest) on a running emulator: tools/device-tests.sh
+# Only one, several times (for a test that fails now and then): tools/device-tests.sh RemoteFrameDeviceTest#portrait 5
 #
 # Installs, resets and uninstalls Northstar. On a real device that would delete its maps and tracks, so only emulators
 # are accepted. Every part starts with a fresh app; the restart test is cut in two by killing the app.
@@ -30,6 +31,12 @@ run() {
   # "am instrument" reports success even when tests fail
   grep -q '^OK (' <<<"$out" || FAILED=1
 }
+
+if [ -n "${1:-}" ]; then
+  for _ in $(seq "${2:-1}"); do fresh; allow; run "$1"; done
+  [ $FAILED = 0 ] || { echo "Device tests FAILED"; exit 1; }
+  echo "Passed"; exit 0
+fi
 
 fresh; run PermissionFlowDeviceTest
 fresh; allow; run SettingsBackupDeviceTest
