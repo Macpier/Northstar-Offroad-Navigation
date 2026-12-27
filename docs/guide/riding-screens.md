@@ -27,8 +27,8 @@ Speed panel (left) and fuel panel (right)
 ```
 
 - **Since fill-up, Today, Trip 1, Trip 2:** distances, each with a grey symbol in front. Tap a trip, then “Reset?” to set it to zero.
-- **Next fuel, Track end:** distance to the next fuel station on the track, plus the detour off the track to reach it (e.g. “0.7 km +4.9 km”); the color shows whether the range reaches it (green = yes, amber = less than 30 km left on arrival, red = no). Track end: remaining distance and estimated arrival at the end of the track, without breaks.
-- **Nearest fuel:** takes the place of “Next fuel” while you follow no track. On a track, “Nearest, direct” appears as well when another station is clearly nearer, see [below](#nearest-fuel-station).
+- **Fuel on track, Track end:** distance to the next fuel station on the track and, below it, the detour off the track to reach it (e.g. “0.7 km” and “+4.9 km”); the color shows whether the range reaches it (green = yes, amber = less than 30 km left on arrival, red = no). Track end: remaining distance and estimated arrival at the end of the track, without breaks.
+- **Fuel nearby:** takes the place of “Fuel on track” while you follow no track. On a track it appears as well when another station is clearly nearer, see [below](#fuel-nearby).
 - **Reset:** tap it after filling up and confirm with “Reset – tank full”.
 - **Rev bar:** engine speed from the OBD2 adapter with the thousands as digits; the last fifth is red. A tap on the rev bar opens Settings › OBD2, where you choose the adapter.
 
@@ -36,21 +36,31 @@ Speed panel (left) and fuel panel (right)
 Fuel and range are estimates based on your tank size, your consumption and the distance ridden. They are not measured in the tank.
 ```
 
-### Nearest fuel station
+### Fuel nearby
 
 Without a track Northstar shows the nearest fuel station from your offline maps, within 50 km (31 mi): on the dashboard in the fuel panel, on the full-screen map in a card at the top right.
 
 ```{figure} ../images/nearest-fuel.webp
 :alt: Full-screen map without a followed track, the nearest fuel station at the top right
 
-Nearest fuel station on the full-screen map
+Fuel nearby on the full-screen map
 ```
 
 - **Arrow and distance:** the direction and the straight-line distance to the station; the road there is usually longer.
-- **Color:** whether your range reaches it, with a reserve for the longer road (green = yes, amber = less than 30 km left on arrival, red = no).
+- **Color:** whether your range reaches it (green = yes, amber = less than 30 km left on arrival, red = no). For the color Northstar reckons with a road 2.5 times as long as the straight line, as in the mountains. In flat country it therefore warns earlier than needed.
 - **Tap:** opens the station with its address and **Navigate here**.
 
-While you follow a track or a route, the next station along it comes first (“Next fuel”, distance along the track). Another station, off the track or behind you, is shown as well when it is clearly nearer, even with a detour on the road. It is marked **Nearest, direct**: straight-line distance, not along the track. On a low screen it takes the place of “Since fill-up”. You can switch this off under **Settings › System › Functions › Nearest fuel station**.
+While you follow a track or a route, the next station along it comes first (“Fuel on track”, distance along the track). Another station, off the track or behind you, is shown as well when it is clearly nearer, even with a detour on the road. It is marked **Fuel nearby**: straight-line distance, not along the track. On a low screen it takes the place of “Since fill-up”. You can switch this off under **Settings › System › Functions › Fuel nearby**.
+
+### With the handlebar remote
+
+The joystick of the [handlebar remote](settings.md#buttons-of-the-handlebar-remote) moves a yellow frame over the buttons of both dashboards, button A presses the framed one. The frame goes away with button B, with a touch or after 10 seconds without a push.
+
+```{figure} ../images/remote-frame.webp
+:alt: Dashboard with the yellow frame of the remote around the GPX button
+
+The yellow frame of the remote, here on “GPX”
+```
 
 ### Engine lamp
 
@@ -108,7 +118,7 @@ When **Ride recording** is switched on the bar also has a record button (white, 
 
 ### Tap a track or a POI
 
-A tap on a track on the map opens its [track information](tracks-and-pois.md#track-information) with the button **Start**, which asks how to [start the track](tracks-and-pois.md#starting-a-track). For the track you are following, the window has **Reverse** and **Stop following** instead; stopping asks once more.
+A tap on a track on the map opens its [track information](tracks-and-pois.md#track-information) with the button **Start**, which asks how to [start the track](tracks-and-pois.md#starting-a-track). For the track you are following, the window has **Reverse** and **Stop following** instead; both ask once more.
 
 A tap on a ford (F), gate (G) or barrier (B) of the followed track shows how far away it is and which ones come after it.
 
@@ -138,7 +148,7 @@ A track shown on the map: it stays until you go back
 
 ### A point on the map
 
-If you move the map by hand (or with the joystick of the remote), a crosshair appears in the middle. Tap it, press button A on the remote, or press and hold any spot on the map to open **This point**:
+If you move the map by hand (or, on the full-screen map, with the joystick of the remote), a crosshair appears in the middle. Tap it, press button A on the remote, or press and hold any spot on the map to open **This point**:
 
 - **Name and Save as POI:** saves the point into “My POIs”.
 - **Navigate here:** sets the point as destination and calculates the route; choose Road or Offroad and **Offline** or **Online**.

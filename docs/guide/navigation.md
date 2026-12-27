@@ -10,6 +10,10 @@ While a track is followed, the map shows the next curve (left) and the remaining
 Following a track
 ```
 
+### Reverse or stop
+
+To ride the followed track the other way round or to end it, tap the track on the map or “Following” on the GPX page. Both ask first, so that a touch by mistake changes nothing: **Reverse now** or **Keep direction**, **Stop now** or **Keep following**. If you ride against the track, a banner offers **Reverse track**; that one acts at once.
+
 ### What is left, paved and unpaved
 
 The card also shows how much **unpaved** and **paved** riding is still ahead, so you can see at a glance whether there is much off-road left when you are getting tired. On the dashboard the same figures are in a card at the top left of the map.
@@ -59,7 +63,15 @@ Navigating to a destination with the turn card
 
 Offline routing needs routing files, one for each area of 5° × 5° (up to 250 MB). They come with every map you download; there is nothing to switch on. What each map has, and how to update or delete files, is on the page [Installed maps & terrain](maps.md#routing-files-of-the-maps).
 
-If a route needs a file you don't have – between two maps, or for a map added as a file – the destination card says so with the size and offers **Download routing files**. The route is calculated as soon as they are there.
+If a route needs a file you don't have – between two maps, or for a map added as a file – the destination card says so with the size and offers **Download routing files**. The card stays until you tap **Not now**. The route is calculated as soon as the files are there.
+
+```{figure} ../images/routing-files.webp
+:alt: Destination card with the buttons “Download routing files” and “Not now”
+
+Routing files for this route are missing
+```
+
+If Northstar was closed during the download, it asks at the next start whether to begin the route; it never starts by itself then. If the download was cut off, the card offers it again.
 
 The files come from brouter.de. An interrupted download continues with the next try. An installed BRouter app is not needed, and its files can't be taken over.
 

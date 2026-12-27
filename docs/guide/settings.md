@@ -156,14 +156,25 @@ Functions of the keys
 
 ### Buttons of the handlebar remote
 
-| Button | On the map | In menu mode / popups |
-|---|---|---|
-| **Rocker** | Zoom in and out (hold to keep zooming) | Zoom in and out |
-| **Joystick** | Move the map – a crosshair appears | Move the yellow frame over the buttons |
-| **A** | Back to your position; map moved: menu for the crosshair point | Press the framed button |
-| **A, held** | Start menu mode | Leave menu mode |
-| **B** | Switch track up / north up | One step back / close |
-| **B, held** | Save a waypoint into “My POIs” | – |
+| Button | Dashboards | Full-screen map and portrait | Menus and dialogs |
+|---|---|---|---|
+| **Joystick** | Move the yellow frame over the buttons | Move the map – a crosshair appears | Move the yellow frame |
+| **A** | Press the framed button; without a frame: back to your position | Back to your position; map moved: menu for the crosshair point | Press the framed button |
+| **B** | Take the frame away; without a frame: track up / north up | Switch track up / north up | One step back / close |
+| **Rocker** | Zoom in and out (hold to keep zooming) | Zoom in and out (hold to keep zooming) | Move the frame five rows |
+| **B, held** | Save a waypoint into “My POIs” | Save a waypoint into “My POIs” | – |
+| **A, held** | Menu mode on or off | Menu mode on or off: the frame moves over the buttons on the map | – |
+
+```{figure} ../images/fixed/remote-dashboard.webp
+:alt: The dashboard with the frame on “GPX”, dashed lines around everything the joystick can reach, and the functions of joystick, A, B and rocker
+
+What the joystick reaches on the dashboard. The dashed lines are drawn into the picture, the app does not show them
+```
+
+- **One push, one step:** let the joystick go back to the middle, then push again for the next button.
+- **The first push** on a dashboard only shows the frame, on “GPX”. It goes away after 10 seconds without a push or when you touch the screen.
+- **Exit** asks first when you press it with the remote, so that one wrong press does not end the navigation.
+- **Not in reach:** the gears and the rev bar on the dashboard (all of them are in the settings), the widget on the apps dashboard, and text fields. Use the touchscreen for these.
 
 ## LoRa
 

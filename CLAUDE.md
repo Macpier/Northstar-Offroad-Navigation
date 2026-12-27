@@ -39,7 +39,7 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
   und an Bildern nachzuziehen ist. Bilder in `docs/images/` nie von Hand: `screenshots.yml` nimmt sie im Emulator auf und committet die geänderten;
   startet nur mit dem Label `screenshots` am Release-Pull-Request (in dessen Branch) oder von Hand, nie von selbst. Szenen in
   `app/src/androidTest/…/guide/GuideScreenshots.kt` (finden Knöpfe über ihren Text: umbenannte Knöpfe dort nachziehen), Demo-Tracks =
-  öffentliche Byways in `androidTest/assets/guide/tracks.txt`. Von Hand sind nur `docs/images/fixed/` (US-Karten) und
+  öffentliche Byways in `androidTest/assets/guide/tracks.txt`. Von Hand sind nur `docs/images/fixed/` (US-Karten, Remote-Schaubild aus `tools/screenshots/remote-dashboard.html`) und
   das Video der Startseite (`docs/_static/features.mp4` mit `features-poster.jpg`, Version steht in der Bildunterschrift in `docs/index.md`).
   `docs/screenshots/` gehört zum README.
 - Nach jeder Änderung an Abhängigkeiten die Checksummen erneuern:

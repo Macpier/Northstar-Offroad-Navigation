@@ -3,7 +3,7 @@
 - **Dashboard:** map, speed, fuel and engine data side by side (only in landscape, on screens of about 7 inches or more).
 - **Offline maps:** OpenAndroMaps vector maps with the Elevate theme. Map size (100–200 %) and label size (85–140 %) can be adjusted for any screen.
 - **Track following:** direction arrows, start and finish markers, forward or reverse, joining at the start or at the nearest point, a red off-track warning and “Back to track” routing. Unpaved and paved distance left, and the arrival estimated from your own pace.
-- **Navigation to a place:** finds towns, streets, fuel stations, cafés and hotels in the installed maps and routes there with offline routing (BRouter) or online routing (GraphHopper), with turn instructions and automatic re-routing.
+- **Navigation to a place:** finds towns, streets, fuel stations, cafés, restaurants, hotels and motorcycle dealers in the installed maps and routes there with offline routing (BRouter) or online routing (GraphHopper), with turn instructions and automatic re-routing.
 - **Track analysis:** surface (paved, unpaved, trail), climb, estimated riding time and fuel stations along the track. A tap on a track on the map opens it.
 - **Fuel:** tank level and range, the next fuel station on the track, and the nearest one around you.
 - **Search and SOS:** offline search for places, and an emergency screen with your position as decimal degrees, degrees/minutes/seconds and Plus Code.

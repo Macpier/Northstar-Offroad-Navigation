@@ -15,6 +15,7 @@ import app.northstar.core.distanceMeters
 import app.northstar.core.gpx.GpxRecording
 import app.northstar.core.gpx.RecordedWaypoints
 import app.northstar.core.gpx.TrackPoint
+import app.northstar.core.remote.RemoteKeys
 import app.northstar.core.route.Maneuver
 import app.northstar.core.route.Route
 import app.northstar.core.route.RouteAvoid
@@ -108,6 +109,14 @@ class GuideScreenshots {
             tap("Map"); pause(12_000); picture("nearest-fuel")
             tap("⛽ Fairfield", start = true); waitFor("Navigate here")
         }
+        // One push of the joystick over the DMD cable: the yellow frame appears on "GPX"
+        scene("remote-frame", at = 700.0, prepare = { module("remote", true) }) {
+            settled()
+            for (extra in listOf("key_press", "key_release")) {
+                context.sendBroadcast(Intent("com.thorkracing.wireddevices.keypress").putExtra(extra, RemoteKeys.DPAD_RIGHT)); pause(150)
+            }
+            pause(1_000); picture("remote-frame")
+        }
         scene("apps-dashboard", at = 700.0) {
             settled(); tap("Home")
             pause(1_500); picture("apps-dashboard")
@@ -184,6 +193,14 @@ class GuideScreenshots {
             RouteNavigator.start(DemoRouter(main.points), target)
             waitUntil("route") { RouteNavigator.active.value != null }
             tap("Map"); pause(12_000); picture("route")
+        }
+        // The emulator has the map but no routing files: offline routing says so and offers them
+        scene("routing-files", follow = false, at = 40.0) {
+            settled()
+            Destination.set(NamedPlace("Elan Valley", "Map point", main.points.last().lat, main.points.last().lon))
+            tap("Map"); tap("Offline")
+            waitFor("Download routing files", 60_000); check(shows("Not now")) { "no button Not now" }
+            pause(8_000); picture("routing-files")
         }
         scene("search", follow = false, at = 40.0) {
             settled(); tap("Map"); tap("Search place"); pause(800)

@@ -29,7 +29,7 @@ No account, no cloud, no ads, no tracking, no sounds.
   nearest station, beside a followed track only when it is clearly nearer.
 - **Built for riding** – track-up or north-up, auto-zoom by speed, night map, high contrast, dark "Northstar Night" look,
   portrait and landscape (bike mount), screen stays on, GPS keeps running in the background, 1–10 Hz receivers.
-- **Navigate to a destination** – offline search for towns, streets, fuel stations, cafés and hotels, then a route with turn
+- **Navigate to a destination** – offline search for towns, streets, fuel stations, cafés, restaurants, hotels and motorcycle dealers, then a route with turn
   instructions and re-routing: offline with the built-in [BRouter](https://github.com/abrensch/brouter) engine,
   or online with [GraphHopper](https://www.graphhopper.com) and your own API key. Avoids motorways and toll roads if you like.
 - **SOS screen** – your position in large type, offline, to read out or share as text.
