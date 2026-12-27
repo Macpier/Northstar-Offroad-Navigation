@@ -1,5 +1,6 @@
 package app.northstar.device
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.os.ParcelFileDescriptor
@@ -7,6 +8,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.inspector.WindowInspector
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.semantics.SemanticsActions
@@ -400,6 +402,17 @@ class RemoteFrameDeviceTest {
     /** Where the last button without a frame was, for the message of a failed test. */
     private var missed = ""
 
+    /** The framed button's whole place (not only its visible part), how far its page is scrolled, and the windows. */
+    private fun surroundings(): String {
+        val n = nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.Focused) == true }
+        val scroll = generateSequence(n) { it.parent }.firstNotNullOfOrNull { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) }
+        val windows = WindowInspector.getGlobalWindowViews().filter { it.isShown }.map { v ->
+            "${v.width}x${v.height} bars ${v.rootWindowInsets?.getInsets(WindowInsets.Type.systemBars())}"
+        }
+        return "whole ${n?.positionInRoot} ${n?.size}, scrolled ${scroll?.value?.invoke()} of ${scroll?.maxValue?.invoke()}, " +
+            "windows $windows, animations x${ValueAnimator.getDurationScale()}"
+    }
+
     /** The yellow frame is on the screen at the framed button. */
     private fun drawn(): Boolean {
         // The list may still be scrolling the button into sight: on a slow emulator that takes a while
@@ -415,7 +428,7 @@ class RemoteFrameDeviceTest {
                 null
             } ?: return false
             val shot = instrumentation.uiAutomation.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false) ?: return@repeat
-            missed = "at ${box.toShortString()} of ${shot.width}x${shot.height}, windows ${onMain { WindowInspector.getGlobalWindowViews().filter { it.isShown }.map { "${it.width}x${it.height}" } }}"
+            missed = "at ${box.toShortString()} of ${shot.width}x${shot.height}, ${onMain { surroundings() }}"
             box.inset(-12, -12)
             if (!box.intersect(0, 0, shot.width, shot.height)) return@repeat
             val px = IntArray(box.width() * box.height()).also { shot.getPixels(it, 0, box.width(), box.left, box.top, box.width(), box.height()) }
