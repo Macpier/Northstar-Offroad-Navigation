@@ -1,5 +1,11 @@
 package app.northstar.ui
 
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -100,10 +106,22 @@ internal fun SurfaceLeft(ahead: TrackAhead, lines: AheadLines) {
 @Composable
 internal fun SurfaceLeft(ahead: TrackAhead) {
     val left = ahead.left
-    Row(Modifier.fillMaxWidth()) {
-        Text(units.longDistance(left.totalM), color = Color.White, fontSize = 21.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
-        Text(" left", color = NorthstarColors.Muted, fontSize = 14.sp, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().weight(1f))
-        Text(ahead.arrival, color = Color.White, fontSize = 21.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val total = units.longDistance(left.totalM)
+        val large = LocalTextStyle.current.copy(fontSize = 21.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold)
+        val small = LocalTextStyle.current.copy(fontSize = 14.sp)
+        val measurer = rememberTextMeasurer()
+        fun width(text: String, style: TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+        // Long figures ("≈ 10:25 PM", large system font): first the word goes, then both get smaller – never cut
+        val room = constraints.maxWidth - with(LocalDensity.current) { 10.dp.roundToPx() }
+        val figures = width(total, large) + width(ahead.arrival, large)
+        val fitted = large.copy(fontSize = large.fontSize * (room / figures.toFloat()).coerceIn(0.5f, 1f))
+        Row {
+            Text(total, color = Color.White, style = fitted, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+            if (figures + width(" left", small) <= room) Text(" left", color = NorthstarColors.Muted, style = small, maxLines = 1, modifier = Modifier.alignByBaseline())
+            Spacer(Modifier.weight(1f))
+            Text(ahead.arrival, color = Color.White, style = fitted, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+        }
     }
     val p = ahead.progress ?: return
     SurfaceBar(p, ahead.alongM, ahead.reversed, Modifier.padding(vertical = 2.dp))
