@@ -152,7 +152,7 @@ Switch on **Handlebar remote** to operate Northstar with the DMD Remote 2 – co
 Functions of the keys
 ```
 
-**Another remote:** tap a function, then press the button on the remote that should do it. If that button already had another function, the two swap and Northstar says so above the list. For remotes without a joystick, “Next button” moves the yellow frame from button to button and “Select” presses the framed one (under “More functions”). “Reset all keys to the DMD Remote 2” undoes your changes, and the key monitor at the bottom lists every input the remote sends while this page is open.
+**Another remote:** tap a function, then press the button on the remote that should do it. If that button already had another function, the two swap and Northstar says so above the list. For remotes without a joystick, “Next button” moves the yellow frame from button to button and “Select” presses the framed one (under “More functions”). “Reset all keys to the DMD Remote 2” undoes your changes, and the key monitor at the bottom lists every input the remote sends while this page is open. With “Test the buttons” they only appear there and move nothing, until you tap “Stop the test” or press no button for 15 seconds.
 
 ### Buttons of the handlebar remote
 
@@ -174,7 +174,7 @@ What the joystick reaches on the dashboard. The dashed lines are drawn into the 
 - **One push, one step:** let the joystick go back to the middle, then push again for the next button.
 - **The first push** on a dashboard only shows the frame, on “GPX”. It goes away after 10 seconds without a push or when you touch the screen.
 - **Exit** asks first when you press it with the remote, so that one wrong press does not end the navigation.
-- **Only by touch:** the eye, the pencil and the bin in the GPX list, the “×” of the destination, the gears and the rev bar on the dashboard (their pages are in the settings too), the widget on the apps dashboard, and text fields.
+- **Only by touch:** the gears and the rev bar on the dashboard (their pages are in the settings too), the widget on the apps dashboard, and text fields.
 
 ## LoRa
 

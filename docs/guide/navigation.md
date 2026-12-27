@@ -63,10 +63,10 @@ Navigating to a destination with the turn card
 
 Offline routing needs routing files, one for each area of 5° × 5° (up to 250 MB). They come with every map you download; there is nothing to switch on. What each map has, and how to update or delete files, is on the page [Installed maps & terrain](maps.md#routing-files-of-the-maps).
 
-If a route needs a file you don't have – between two maps, or for a map added as a file – the destination card says so with the size and offers **Download routing files**. The card stays until you tap **Not now**. The route is calculated as soon as the files are there.
+If a route needs a file you don't have – between two maps, or for a map added as a file – the destination card says so with the size and offers **Download routing files**. The card stays until you tap **Not now**. **Offline** is missing from it until the files are there; the route is then calculated by itself. While they load, the card shows the progress and **Online**.
 
 ```{figure} ../images/routing-files.webp
-:alt: Destination card with the buttons “Download routing files” and “Not now”
+:alt: Destination card with the buttons “Download routing files”, “Not now” and “Online”
 
 Routing files for this route are missing
 ```
