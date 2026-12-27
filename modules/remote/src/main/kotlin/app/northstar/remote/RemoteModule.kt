@@ -12,11 +12,8 @@ import android.os.SystemClock
 import android.view.InputDevice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
@@ -24,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import app.northstar.core.remote.RemoteAction
-import app.northstar.core.units
 import app.northstar.core.remote.RemoteButton
 import app.northstar.core.remote.RemoteInput
 import app.northstar.core.remote.RemoteKeyMap
@@ -119,6 +115,20 @@ object RemoteModule : NorthstarModule() {
 
     private const val MONITOR_LINES = 20
 
+    private val _testing = MutableStateFlow(false)
+    /** The key monitor has the remote for itself: buttons only appear there, nothing moves or is pressed. */
+    val testing: StateFlow<Boolean> = _testing
+    private val endTest = Runnable { _testing.value = false }
+
+    /** Ends by itself [TEST_MS] after the last input: without touch the rider must never lose the remote. */
+    fun test(on: Boolean) {
+        handler.removeCallbacks(endTest)
+        _testing.value = on
+        if (on) handler.postDelayed(endTest, TEST_MS)
+    }
+
+    private const val TEST_MS = 15_000L
+
     override fun onInputSeen(description: String) {
         val code = Regex("^key (\\d+)").find(description)?.groupValues?.get(1)?.toIntOrNull()
         val use = code?.let { _keys.value.button(it) }?.let { " → $it" } ?: if (code != null) " → not used" else ""
@@ -163,6 +173,7 @@ object RemoteModule : NorthstarModule() {
         cableSeen = false
         handler.removeCallbacks(ticker)
         _learning.value = null
+        test(false)
         send(input.leaveMenuMode())
         host = null
     }
@@ -181,6 +192,7 @@ object RemoteModule : NorthstarModule() {
             return true
         }
         val b: RemoteButton = _keys.value.button(keyCode) ?: return false
+        if (_testing.value) { test(true); return true }
         val now = SystemClock.uptimeMillis()
         send(if (down) input.press(b, now) else input.release(b, now))
         handler.removeCallbacks(ticker)
@@ -207,9 +219,7 @@ object RemoteModule : NorthstarModule() {
             Hint("On the map alone and in portrait: joystick moves the map – a crosshair appears. A: menu for the crosshair point (navigate there, save as POI); A again: back to your position. Rocker: zoom in/out (hold to keep zooming).")
             Hint("Without a frame: A back to your position, B track-up ↔ north-up. Hold B: waypoint at your position (into “My POIs”). Hold A: menu mode – the frame also moves over the buttons on the map; hold A again to leave.")
             SectionTitle("Key monitor")
-            Hint("Press each button of the remote with this page open: every input appears here (newest on top). “not used” = a button without a function – assign one above.")
-            if (lines.isEmpty()) Text("Nothing received yet.", style = MaterialTheme.typography.bodyMedium)
-            for ((time, l) in lines.take(8)) Text("${units.clock(time, seconds = true)}  $l", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+            KeyMonitor(lines)
         }
     }
 }

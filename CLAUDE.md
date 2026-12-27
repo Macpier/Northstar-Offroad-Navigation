@@ -79,7 +79,8 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     A = drücken, B = zurück; Rückfragen nur als Popup oder den Fokus mitnehmen (sonst ist der Rahmen weg). Zurück im Popup (Back über den Back-Dispatcher des Dialogs,
                     ein injizierter Back-Key wirkt mit Predictive Back nicht); Anlernen tauscht bei Konflikt (RemoteKeyMap.teach),
                     gelber Fokusrahmen = FocusFrameIndication (module-api ui/FocusFrame.kt, über NorthstarTheme); Knöpfe von Material zeigen ihn
-                    nicht von selbst: `app.northstar.ui.IconButton` bzw. `Modifier.framedOnFocus`; Rückfrage in einer Liste: `rememberQuestionFrame`
+                    nicht von selbst: `app.northstar.ui.IconButton` bzw. `Modifier.framedOnFocus`; Rückfrage in einer Liste: `rememberQuestionFrame`;
+                    Zeile, die selbst ein Knopf ist und weitere Knöpfe enthält: `Modifier.buttonsInside()`, sonst kommt der Rahmen nicht hinein
 :modules:brouter    Offline-Routing zum Ziel mit eingebautem BRouter-Kern (`brouter-core` von jitpack, eigene Profile in assets/brouter, `lookups.dat`
                     muss zur BRouter-Version passen): BRouterEngine (ohne Android, Test mit erfundenem Straßennetz), läuft im eigenen
                     Prozess `:routing` (RoutingService; NorthstarApp startet dort nichts). Immer an (`alwaysOn`), ohne Schalter und Seite:

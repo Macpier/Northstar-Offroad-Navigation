@@ -19,6 +19,17 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.northstar.MainActivity
+import app.northstar.core.GeoPoint
+import app.northstar.core.gpx.TrackPoint
+import app.northstar.core.route.Route
+import app.northstar.core.route.RouteAvoid
+import app.northstar.core.route.RouteProfile
+import app.northstar.core.search.NamedPlace
+import app.northstar.guide.DemoRide
+import app.northstar.location.LocationHub
+import app.northstar.module.RouteProvider
+import app.northstar.routing.RouteNavigator
+import app.northstar.search.Destination
 import app.northstar.core.remote.RemoteKeys
 import app.northstar.modules.Modules
 import app.northstar.settings.ScreenOrientation
@@ -171,32 +182,107 @@ class RemoteFrameDeviceTest {
             for (i in 1..12) { push(if (i == 1) RIGHT else DOWN); if (!drawn()) unseen += "${c.title}: ${framed()}" }
         }
         assertEquals("focused, but no frame to see", emptyList<String>(), unseen.distinct())
+        // A tile with a gear inside
+        onMain { click("Map") }; pause(500); push(RIGHT)
+        reach(DOWN, "the tile", 30) { it.startsWith("Map POIs") }
+        push(RIGHT); assertFramed("Map POI categories")
+        push(LEFT); assertTrue("back on the tile: ${framed()}", framed().orEmpty().startsWith("Map POIs"))
     }
 
     @Test
     fun gpxPageShowsTheFrame() {
-        app.close()
-        // A made-up track in the Atlantic, followed
-        val repo = GpxRepository(context)
-        if (repo.loadAll().isEmpty()) repo.importFile(File(context.cacheDir, "Test track.gpx").apply { writeText(TRACK) })
-        repo.activeKey = "Test track.gpx#0"
-        app = ActivityScenario.launch(MainActivity::class.java)
-        waitUntil("the dashboard") { shown("Exit") }
-        pause(1_000)
+        importTrack().activeKey = "Test track.gpx#0"
+        restart()
         push(RIGHT); push(A)
         waitUntil("the track") { shown("Following") }
         pause(800)
         val seen = (1..8).map { push(DOWN); assertTrue("focused, but no frame to see: ${framed()}", drawn()); framed() }
         assertTrue("the frame gets down to the track: $seen", seen.any { it.orEmpty().contains("Test track") || it in listOf("Reverse or stop", "Track info", "Delete file") })
-        for (button in listOf("Track info", "Delete file", "Back")) {
-            onMain { nodes().first { button in words(it) }.config[SemanticsActions.RequestFocus].action!!.invoke() }
-            assertTrue("focused, but no frame to see: $button", drawn())
-        }
+        // Into the row and through all its buttons, only with the joystick
+        reach(DOWN, "the track's row") { it.contains("Test track") }
+        val buttons = mutableListOf<String?>()
+        do { push(RIGHT); buttons += framed(); assertTrue("focused, but no frame to see: ${framed()}", drawn()) } while (framed() != "Reverse or stop" && buttons.size < 10)
+        assertTrue("$buttons", buttons.containsAll(listOf("Delete file", "Track info", "Reverse or stop")))
+        push(A); waitUntil("the choice") { shown("Reverse direction") && shown("Stop following") }
+        pause(800); push(B); waitUntil("the choice is closed") { !shown("Stop following") }
+        pause(500)
+        reach(LEFT, "the bin") { it == "Delete file" }
         // The question takes the frame along, first to the answer that keeps the file, and gives it back
-        onMain { nodes().first { "Delete file" in words(it) }.config[SemanticsActions.RequestFocus].action!!.invoke() }
-        assertFramed("Delete file")
         push(A); assertFramed("Cancel")
         push(A); assertFramed("Delete file"); assertTrue("the file is still there", shown("Following"))
+        push(LEFT); assertTrue("back on the row: ${framed()}", framed().orEmpty().contains("Test track"))
+        // The POIs of the file: open the list, then a POI's own buttons
+        reach(DOWN, "the POIs' row") { it.contains("1 POI") }
+        reach(RIGHT, "the arrow") { it == "List the POIs" }
+        push(A); waitUntil("the POI") { shown("Edit POI") }
+        reach(DOWN, "the POI's row") { it.contains("Test point") && !it.contains("1 POI") }
+        reach(RIGHT, "the pencil") { it == "Edit POI" }
+        reach(RIGHT, "the bin") { it == "Delete POI" }
+    }
+
+    /** A track not followed yet: "Start" in its row. */
+    @Test
+    fun startsATrack() {
+        importTrack().activeKey = null
+        restart()
+        push(RIGHT); push(A)
+        waitUntil("the track") { shown("Test track") }
+        pause(800)
+        push(DOWN)
+        reach(DOWN, "the track's row") { it.contains("Test track") }
+        reach(RIGHT, "Start") { it == "Start" }
+        push(A)
+        waitUntil("the start dialog") { shown("Start: Test track") }
+    }
+
+    /** The destination's card on the dashboard: its cross, and "Stop navigation" below it. */
+    @Test
+    fun destinationCard() {
+        shell("appops set ${context.packageName} android:mock_location allow")
+        val line = (0..50).map { TrackPoint(40.0 + it * 0.001, -40.0) }
+        val gps = DemoRide(context).apply { ride(line, 300.0) }
+        val thread = gps.start()
+        try {
+            val goal = NamedPlace("Somewhere", "Map point", line.last().lat, line.last().lon)
+            waitUntil("a position") { LocationHub.state.value != null }
+            instrumentation.runOnMainSync { Destination.set(goal); RouteNavigator.start(Router(line), goal) }
+            waitUntil("the route") { RouteNavigator.active.value != null && RouteNavigator.busy.value == null }
+            pause(1_500)
+            push(RIGHT); push(LEFT); assertFramed("Map")
+            reach(UP, "the destination") { it.contains("Somewhere") }
+            push(A); waitUntil("the panel") { shown("Stop navigation") }
+            pause(500)
+            reach(DOWN, "Stop navigation") { it == "Stop navigation" }
+            push(A); waitUntil("the navigation has ended") { RouteNavigator.active.value == null }
+            pause(500)
+            reach(UP, "the destination again") { it.contains("Somewhere") }
+            push(RIGHT); assertFramed("Remove destination"); assertTrue("no frame to see", drawn())
+            push(LEFT); assertTrue("back on the card: ${framed()}", framed().orEmpty().contains("Somewhere"))
+            push(RIGHT); push(A)
+            waitUntil("no destination") { !shown("Remove destination") }
+        } finally {
+            instrumentation.runOnMainSync { RouteNavigator.stop(); Destination.set(null) }
+            gps.stop(); thread.join(3_000)
+        }
+    }
+
+    /** While testing the buttons they only appear in the monitor, and its lines stay on the screen. */
+    @Test
+    fun keyMonitor() {
+        lastSettingsCategory = SettingsCategory.REMOTE
+        push(RIGHT); repeat(3) { push(RIGHT) }; push(A)
+        waitUntil("the monitor") { shown("Test the buttons") }
+        pause(800)
+        push(RIGHT)
+        reach(DOWN, "the test button", 25) { it == "Test the buttons" }
+        push(A); waitUntil("the test") { shown("Stop the test") }
+        for (k in listOf(UP, LEFT, UP, DOWN, B, A)) push(k)
+        assertTrue("still on the page and testing", shown("Stop the test"))
+        val top = onMain { nodes().filter { n -> words(n).any { it.contains("key_press=$A") } }.minOf { it.boundsInRoot.height } }
+        assertTrue("the newest line is on the screen", top > 0)
+        waitUntil("the end by itself") { shown("Test the buttons") }
+        push(B)
+        waitUntil("the dashboard again") { !shown("Test the buttons") }
     }
 
     /** Upright there is the map with a bar: the joystick moves the map. The menu is a window of its own. */
@@ -227,7 +313,34 @@ class RemoteFrameDeviceTest {
         waitUntil("the crosshair") { shown("Menu for this point") }
     }
 
+    /** A made-up track in the Atlantic with one POI. */
+    private fun importTrack() = GpxRepository(context).also { repo ->
+        if (repo.loadAll().isEmpty()) repo.importFile(File(context.cacheDir, "Test track.gpx").apply { writeText(TRACK) })
+    }
+
+    private fun restart() {
+        app.close()
+        app = ActivityScenario.launch(MainActivity::class.java)
+        waitUntil("the dashboard") { shown("Exit") }
+        pause(1_000)
+    }
+
+    private class Router(private val line: List<TrackPoint>) : RouteProvider {
+        override val label = "Offline"
+        override val online = false
+        override fun route(from: GeoPoint, to: GeoPoint, profile: RouteProfile, headingDeg: Double?, avoid: RouteAvoid) = Route(line, emptyList())
+    }
+
     // ---- the remote ----
+
+    /** Pushes the joystick until [there] is framed – the rider's way, step by step. */
+    private fun reach(key: Int, what: String, max: Int = 10, there: (String) -> Boolean) {
+        val seen = mutableListOf(framed())
+        while (seen.last()?.let(there) != true) {
+            assertTrue("$what not reached: $seen", seen.size <= max)
+            push(key); seen += framed()
+        }
+    }
 
     private fun send(extra: String, key: Int) = context.sendBroadcast(Intent("com.thorkracing.wireddevices.keypress").putExtra(extra, key))
     private fun down(key: Int) { send("key_press", key); pause(120) }
@@ -248,7 +361,7 @@ class RemoteFrameDeviceTest {
         node?.let { n -> words(n).ifEmpty { listOf("?") }.distinct().joinToString(" ") }.also { Log.i("RemoteFrameTest", "framed: $it") }
     }
 
-    private fun click(label: String) = nodes().first { n -> label in words(n) && n.config.getOrNull(SemanticsActions.OnClick) != null }
+    private fun click(label: String) = nodes().last { n -> label in words(n) && n.config.getOrNull(SemanticsActions.OnClick) != null }
         .config[SemanticsActions.OnClick].action!!.invoke()
 
     /** The yellow frame is on the screen at the framed button. */
@@ -308,7 +421,7 @@ class RemoteFrameDeviceTest {
     }
 
     private companion object {
-        val TRACK = """<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Test track</name><trkseg>""" +
+        val TRACK = """<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="40.01" lon="-40.01"><name>Test point</name></wpt><trk><name>Test track</name><trkseg>""" +
             (0..50).joinToString("") { """<trkpt lat="${40.0 + it * 0.001}" lon="-40.0"/>""" } + "</trkseg></trk></gpx>"
         const val UP = RemoteKeys.DPAD_UP
         const val DOWN = RemoteKeys.DPAD_DOWN

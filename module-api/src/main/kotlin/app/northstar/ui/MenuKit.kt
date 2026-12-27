@@ -90,7 +90,7 @@ fun Tile(modifier: Modifier = Modifier, on: Boolean = false, onClick: (() -> Uni
     val line = if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant
     val look = modifier.depth(TileShape, color, line)
     val inner: @Composable () -> Unit = { Column(Modifier.padding(14.dp), content = content) }
-    if (onClick != null) Surface(onClick = onClick, modifier = look.framedOnFocus(TileShape), shape = TileShape, color = Color.Transparent, content = inner)
+    if (onClick != null) Surface(onClick = onClick, modifier = look.buttonsInside().framedOnFocus(TileShape), shape = TileShape, color = Color.Transparent, content = inner)
     else Surface(modifier = look, shape = TileShape, color = Color.Transparent, content = inner)
 }
 
@@ -141,7 +141,7 @@ fun ToggleTile(
         modifier = modifier.heightIn(min = 70.dp).depth(
             TileShape, if (on) accentColors.soft else MaterialTheme.colorScheme.surfaceContainerHigh,
             if (on) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant,
-        ).framedOnFocus(TileShape),
+        ).buttonsInside().framedOnFocus(TileShape),
         shape = TileShape, color = Color.Transparent,
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
