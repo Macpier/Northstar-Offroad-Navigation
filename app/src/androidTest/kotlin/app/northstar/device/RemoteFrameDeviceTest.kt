@@ -352,16 +352,37 @@ class RemoteFrameDeviceTest {
         waitUntil("the dashboard again") { !shown("Test the buttons") }
     }
 
-    /** Upright there is the map with a bar: the joystick moves the map. The menu is a window of its own. */
+    /** Portrait: the frame starts at "Home", every A goes on to the next page and the frame stays there. */
     @Test
     fun portrait() {
-        app.close()
-        Settings(context).orientation = ScreenOrientation.PORTRAIT
-        app = ActivityScenario.launch(MainActivity::class.java)
-        waitUntil("the dashboard") { shown("Settings") }
-        pause(1_000)
-        push(RIGHT)
-        waitUntil("the crosshair: upright the joystick moves the map") { shown("Menu for this point") }
+        upright()
+        push(RIGHT); assertFramed("Home")
+        push(A); waitUntil("the fuel page") { shown("Reset") && shown("Trip 1") }
+        assertFramed("Home")
+        push(UP); assertFramed("Reset"); assertTrue("no frame to see", drawn())
+        push(A); assertFramed("Cancel")
+        push(A); assertFramed("Reset")
+        push(UP); assertTrue(framed().orEmpty(), framed().orEmpty().contains("Trip"))
+        reach(DOWN, "Home") { it == "Home" }
+        push(A); waitUntil("the apps page") { shown("Choose widget") }
+        push(UP); assertFramed("Add app")
+        push(DOWN); assertFramed("Home")
+        push(A); waitUntil("the riding page") { !shown("Choose widget") && !shown("Reset") }
+        // The engine lamp is there on every page
+        reach(UP, "the engine lamp") { "engine fault" in it }
+        push(B); assertEquals(null, framed())
+        // The whole map: there the joystick moves the map, menu mode (A held) brings the frame back
+        push(RIGHT); push(RIGHT); assertFramed("Map")
+        push(A); waitUntil("the whole map") { !shown("No engine fault") }
+        push(RIGHT); waitUntil("the crosshair") { shown("Menu for this point") }
+        onMain { click("Home") }
+        waitUntil("the riding page again") { shown("No engine fault") }
+    }
+
+    /** The menu in portrait is a window of its own. */
+    @Test
+    fun portraitMenu() {
+        upright()
         onMain { click("Settings") }
         waitUntil("the settings") { shown("Dashboard & screen") }
         pause(1_000)
@@ -369,6 +390,67 @@ class RemoteFrameDeviceTest {
         assertNotEquals("the frame moves in the menu", null, framed()); assertTrue("no frame to see on ${framed()}", drawn())
         push(B)
         waitUntil("the dashboard again") { !shown("Dashboard & screen") }
+    }
+
+    /** Phone in portrait: fewer buttons, the whole map has its button on the map, and the frame gets there. */
+    @Test
+    fun portraitPhone() {
+        shell("wm size 1080x2400"); shell("wm density 420")
+        try {
+            upright()
+            assertTrue("no room for Map and Apps", !shown("Map") && !shown("Apps"))
+            push(RIGHT); assertFramed("Home")
+            reach(UP, "the whole map") { it == "Whole map" }
+            push(A); waitUntil("the whole map") { !shown("No engine fault") }
+            push(LEFT); waitUntil("the crosshair") { shown("Menu for this point") }
+            onMain { click("Home") }
+            waitUntil("the riding page again") { shown("No engine fault") }
+        } finally {
+            shell("wm size 800x1280"); shell("wm density 216")
+        }
+    }
+
+    /** Too low for the dashboard in portrait: the map with its button bar, the joystick moves the map. */
+    @Test
+    fun portraitWithoutRoom() {
+        shell("wm density 320")
+        try {
+            upright(home = false)
+            assertTrue("no pages", !shown("Home") && !shown("No engine fault"))
+            push(RIGHT)
+            waitUntil("the crosshair") { shown("Menu for this point") }
+        } finally {
+            shell("wm density 216")
+        }
+    }
+
+    /** Turned while a page is open: it is still there, or the riding dashboard where fuel has no page of its own. */
+    @Test
+    fun turningKeepsThePage() {
+        upright()
+        onMain { click("Home") }; waitUntil("the fuel page") { shown("Trip 1") }
+        turn(ScreenOrientation.LANDSCAPE); waitUntil("the riding dashboard") { shown("Track end") || shown("r/min") }
+        onMain { click("Home") }; waitUntil("the apps dashboard") { shown("Choose widget") }
+        turn(ScreenOrientation.PORTRAIT); waitUntil("the apps page") { shown("Choose widget") && shown("No engine fault") }
+        // The whole map stays the whole map, and "Home" leads back in both
+        onMain { click("Map") }; waitUntil("the whole map") { !shown("No engine fault") }
+        turn(ScreenOrientation.LANDSCAPE); waitUntil("the map alone") { !shown("Exit") }
+        turn(ScreenOrientation.PORTRAIT); waitUntil("the bar") { shown("Exit") }
+        onMain { click("Home") }; waitUntil("the apps page again") { shown("Choose widget") }
+    }
+
+    private fun turn(to: ScreenOrientation) {
+        app.onActivity { it.requestedOrientation = to.android(false) }
+        pause(3_000)
+    }
+
+    private fun upright(home: Boolean = true) {
+        app.close()
+        Settings(context).orientation = ScreenOrientation.PORTRAIT
+        app = ActivityScenario.launch(MainActivity::class.java)
+        waitUntil("the main screen") { shown("Settings") && shown("Home") == home }
+        repeat(3) { if (shown("Back")) { shell("input keyevent 4"); pause(800) } }
+        pause(1_000)
     }
 
     @Test

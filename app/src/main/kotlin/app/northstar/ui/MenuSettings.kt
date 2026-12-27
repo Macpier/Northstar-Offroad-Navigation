@@ -142,14 +142,14 @@ private fun SettingsContent(
 
         Section(SettingsSection.DASHBOARD) {
             ToggleGrid(
-                { m -> ToggleTile(NorthstarIcons.Cockpit, "Dashboard", if (s.dashboard) "Landscape: map, speed and fuel panels" else "Landscape: map alone – tap it for its buttons", s.dashboard, m) { s.dashboard = it } },
+                { m -> ToggleTile(NorthstarIcons.Cockpit, "Dashboard", if (s.dashboard) "Map, speed and fuel panels" else "Map alone – in landscape tap it for its buttons", s.dashboard, m) { s.dashboard = it } },
                 { m -> ToggleTile(NorthstarIcons.Clock, "Status bar", "Bar at the very top: clock, battery, altitude", s.showStatusLine, m) { s.showStatusLine = it } },
                 { m -> ToggleTile(NorthstarIcons.Apps, "Apps dashboard", "\"Home\" toggles to favorite apps and a widget", s.appsDashboard, m, enabled = s.dashboard) { s.appsDashboard = it } },
             )
             Card {
                 Segments(
                     "Screen orientation", app.northstar.settings.ScreenOrientation.entries, s.orientation, { it.label },
-                    note = if (app.northstar.settings.deviceIgnoresOrientation) "This device doesn't let the app turn the screen. The device's own rotation setting may do it."
+                    note = if (app.northstar.settings.deviceIgnoresOrientation) "This device doesn't let the app turn the screen. To turn it: switch on auto-rotate on the device, hold it the new way, then switch auto-rotate off again – so it doesn't turn on the bike."
                         else "Landscape or Portrait holds the screen – on the bike it doesn't turn by itself",
                 ) { s.orientation = it }
                 // Device mounted the other way round: turn the screen by 180° (pressed in while on) – not where it has no effect

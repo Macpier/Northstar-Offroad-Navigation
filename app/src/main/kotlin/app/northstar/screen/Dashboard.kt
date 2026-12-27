@@ -36,6 +36,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -66,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.northstar.core.FuelSegment
 import app.northstar.core.FuelZone
+import app.northstar.core.nav.FuelAhead
 import app.northstar.core.nav.FuelLevel
 import app.northstar.core.nav.FuelStation
 import app.northstar.core.nav.NavState
@@ -97,7 +102,7 @@ private val FUEL_ROWS = ShrinkingGaps(8.dp)
 private val ALL_FUEL_ROWS_HEIGHT = 365.dp
 private val LONG_NAME_HEIGHT = 14.dp
 
-private fun Modifier.panel(color: Color = NorthstarColors.Tile) =
+internal fun Modifier.panel(color: Color = NorthstarColors.Tile) =
     depth(PANEL_SHAPE, color)
 
 /**
@@ -154,7 +159,7 @@ private fun SpeedPanel(
  * red and blinking from the rider's [coolantWarnC] on (Settings › OBD2). Battery: red below [LOW_V] or above [HIGH_V] (battery failing / charging regulator).
  */
 @Composable
-private fun EngineLine(coolantWarnC: Int, modifier: Modifier) {
+internal fun EngineLine(coolantWarnC: Int, modifier: Modifier, /** One below the other, the light beside them (portrait). */ stacked: Boolean = false) {
     val obd by ObdHub.state.collectAsState()
     val connected = obd.link == ObdLink.CONNECTED
     val coolant = obd.coolantC.takeIf { connected }
@@ -176,10 +181,18 @@ private fun EngineLine(coolantWarnC: Int, modifier: Modifier) {
         volts < LOW_V || volts > HIGH_V -> NorthstarColors.Danger
         else -> Color.White
     }
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    val coolantText = coolant?.let { units.temperature(it) }
+    val voltText = volts?.let { String.format(Locale.US, "%.1f V", it) }
+    if (stacked) Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            EngineValue(NorthstarIcons.Thermometer, "Coolant", coolantText, coolantColor.copy(alpha = alpha), Modifier, small = true)
+            EngineValue(NorthstarIcons.Battery, "Battery", voltText, voltColor, Modifier, small = true)
+        }
+        app.northstar.obd.EngineFaultLight(Modifier.size(44.dp))
+    } else Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            EngineValue(NorthstarIcons.Thermometer, "Coolant", coolant?.let { units.temperature(it) }, coolantColor.copy(alpha = alpha), Modifier.weight(1f))
-            EngineValue(NorthstarIcons.Battery, "Battery", volts?.let { String.format(Locale.US, "%.1f V", it) }, voltColor, Modifier.weight(1f))
+            EngineValue(NorthstarIcons.Thermometer, "Coolant", coolantText, coolantColor.copy(alpha = alpha), Modifier.weight(1f))
+            EngineValue(NorthstarIcons.Battery, "Battery", voltText, voltColor, Modifier.weight(1f))
         }
         // Engine light centered below the two values
         app.northstar.obd.EngineFaultLight()
@@ -193,16 +206,31 @@ private const val LOW_V = 12.5
 private const val HIGH_V = 14.7
 
 @Composable
-private fun EngineValue(icon: ImageVector, description: String, value: String?, color: Color, modifier: Modifier) {
+private fun EngineValue(icon: ImageVector, description: String, value: String?, color: Color, modifier: Modifier, small: Boolean = false) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        Icon(icon, description, tint = color, modifier = Modifier.size(26.dp))
-        Text(value ?: NO_VALUE, color = color, fontSize = 26.sp, style = MapNumber, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
+        Icon(icon, description, tint = color, modifier = Modifier.size(if (small) 18.dp else 26.dp))
+        Text(value ?: NO_VALUE, color = color, fontSize = if (small) 19.sp else 26.sp, style = MapNumber, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = if (small) 4.dp else 6.dp))
     }
+}
+
+private val SMALL_LABEL = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold)
+
+/** One line, smaller where it would be wider than [room]. */
+@Composable
+private fun FitText(text: String, color: Color, style: TextStyle, room: Dp) {
+    val scale = if (room == Dp.Infinity) 1f else {
+        val width = rememberTextMeasurer().measure(text, LocalTextStyle.current.merge(style), softWrap = false, maxLines = 1).size.width
+        (with(LocalDensity.current) { room.toPx() } / width.coerceAtLeast(1)).coerceIn(0.5f, 1f)
+    }
+    Text(text, color = color, style = LocalTextStyle.current.merge(style), fontSize = style.fontSize * scale, maxLines = 1, softWrap = false)
 }
 
 /** Next curve with its shape – or, off the track, red with the arrow back to it. */
 @Composable
-private fun Guidance(nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Float, modifier: Modifier, onBackToTrack: (() -> Unit)? = null) {
+internal fun Guidance(
+    nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Float, modifier: Modifier, onBackToTrack: (() -> Unit)? = null,
+    figure: TextUnit = 28.sp, /** Portrait: the text shrinks to the width that is left. */ fit: Boolean = false, /** A phone: short words, small symbol. */ narrow: Boolean = false,
+) {
     val off = match?.offTrack == true
     // Off track: a tap routes back to the track (riding aid, screen/RidingAids.kt)
     val back = onBackToTrack?.takeIf { off }
@@ -213,21 +241,27 @@ private fun Guidance(nav: NavState?, match: TrackMatch?, screenUpDeg: () -> Floa
     ) {
         val h = maxHeight
         val curve = nav?.nextCurve?.takeIf { match != null }
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Better smaller than cut: a distance without its unit would mislead
+        val symbol = if (narrow) minOf(h * 0.75f, maxWidth * 0.3f) else h * if (off) 0.85f else 0.75f
+        val gap = if (narrow) 6.dp else 10.dp
+        val room = if (fit) maxWidth - symbol - gap else Dp.Infinity
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
             when {
                 off -> {
-                    DirectionArrow({ (match!!.bearingToTrackDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(h * 0.85f))
+                    DirectionArrow({ (match!!.bearingToTrackDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(symbol))
                     Column {
-                        Text(distance(match!!.distanceToTrackM), color = Color.White, fontSize = 28.sp, style = MapNumber, maxLines = 1)
-                        Text(if (back != null) "to track · tap: back ›" else "to track", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        FitText(distance(match!!.distanceToTrackM), Color.White, MapNumber.copy(fontSize = figure), room)
+                        FitText(if (back == null) "to track" else if (narrow) "tap: back ›" else "to track · tap: back ›", Color.White, SMALL_LABEL, room)
                     }
                 }
                 curve != null -> {
                     val color = severityColor(curve.curve.severity)
-                    CurveShape(curve.curve, color, Modifier.size(h * 0.75f))
+                    CurveShape(curve.curve, color, Modifier.size(symbol))
                     Column {
-                        Text(curveDistance(curve.distanceM), color = Color.White, fontSize = 28.sp, style = MapNumber, maxLines = 1, softWrap = false)
-                        Text(curveLabel(curve.curve), color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                        FitText(curveDistance(curve.distanceM), Color.White, MapNumber.copy(fontSize = figure), room)
+                        // The angle is in the shape too
+                        if (narrow) FitText(curveLabel(curve.curve).substringBeforeLast(' '), color, SMALL_LABEL, room)
+                        else Text(curveLabel(curve.curve), color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                     }
                 }
                 else -> Text(
@@ -253,20 +287,10 @@ private fun FuelPanel(
 ) {
     val trip by FuelTrip.state.collectAsState()
     val g = trip.gauge
-    var confirm by remember { mutableStateOf(false) }
-    // The remote's frame: "Reset" makes way for the question and comes back after it, the frame goes along
-    val input = LocalInputModeManager.current
-    val reset = remember { FocusRequester() }
-    var asked by remember { mutableStateOf(false) }
-    LaunchedEffect(confirm) {
-        if (asked && input.inputMode == InputMode.Keyboard) runCatching { reset.requestFocus() }
-        asked = confirm
-    }
-    val fuel = nav?.nextFuel?.takeIf { match != null }
     // "Fuel on track": the next station on the track (or the track's end without one) against the range (core FuelCheck)
     val ahead = if (match != null) fuelAhead(nav, tracks, g.rangeKm) else null
     // Red: less than 50 km left, or the range doesn't reach the next station on the track; yellow up to half the tank
-    val level = if (ahead?.level == FuelLevel.SHORT) NorthstarColors.Danger else zoneColor(g.zone)
+    val level = rangeColor(ahead, g.zone)
 
     Column(modifier.panel().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // "Reset" below always has its full height; the rows share what is left
@@ -301,39 +325,73 @@ private fun FuelPanel(
             TripRow(1, trips.trip1Km)
             TripRow(2, trips.trip2Km)
             // Fuel nearby: straight distance with its direction (its info says so)
-            if (nearestFuel != null) InfoRow(
-                NorthstarIcons.Fuel, "Fuel nearby" + (nearestFuel.station.name?.let { " · $it" } ?: ""), units.shortDistance(nearestFuel.distanceM),
-                valueColor = fuelColor(nearestFuel.level(g.rangeKm)), modifier = Modifier.clickable(role = Role.Button) { onFuel(nearestFuel.station) },
-                onLong = { nearbyLong = it },
-                arrow = { (nearestFuel.bearingDeg - screenUpDeg()).toFloat() },
-            )
-            // Fuel on track: distance (+ detour off the track); green/amber/red = what is left of the range there
-            if (nearestFuel == null || match != null) InfoRow(
-                NorthstarIcons.Fuel, "Fuel on track" + (fuel?.item?.name?.let { " · $it" } ?: if (ahead != null) " · none" else ""),
-                when {
-                    // Distance on the track, plus the detour off it; whether the range reaches it shows in the color
-                    fuel != null -> units.distance(fuel.distanceM, 1)
-                    ahead != null -> "${if (ahead.marginKm >= 0) "+" else "−"}${units.fromKm(kotlin.math.abs(ahead.marginKm)).roundToInt()} ${units.distanceUnit} at end"
-                    else -> NO_VALUE
-                },
-                valueColor = fuelColor(ahead?.level),
-                onLong = { onTrackLong = it },
-                extra = fuel?.offsetM?.takeIf { it >= 100 }?.let { "+${units.distance(it, 1)}" },
-            )
-            InfoRow(
-                NorthstarIcons.Flag, "Track end" + (match?.let { " · ${units.distance(it.remainingM, 0)}" } ?: ""),
-                match?.let { trackAhead(nav, tracks)?.arrival } ?: NO_VALUE,
-            )
+            if (nearestFuel != null) FuelNearbyRow(nearestFuel, g.rangeKm, screenUpDeg, onFuel) { nearbyLong = it }
+            if (nearestFuel == null || match != null) FuelOnTrackRow(nav, match, ahead) { onTrackLong = it }
+            TrackEndRow(nav, match, tracks)
         }
         }
-        if (confirm) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WideButton("Cancel", NorthstarColors.Raised, Color.White, Modifier.weight(1f).focusRequester(reset)) { confirm = false }
-                WideButton("Reset – tank full", NorthstarColors.Trail, NorthstarColors.Night, Modifier.weight(1f)) { FuelTrip.refuel(); confirm = false }
-            }
-        } else {
-            WideButton("Reset", NorthstarColors.Raised, Color.White, Modifier.fillMaxWidth().focusRequester(reset)) { asked = true; confirm = true }
+        FuelReset(Modifier.fillMaxWidth())
+    }
+}
+
+/** Red: less than 50 km left, or the range doesn't reach the next station on the track; yellow up to half the tank. */
+internal fun rangeColor(ahead: FuelAhead?, zone: FuelZone) = if (ahead?.level == FuelLevel.SHORT) NorthstarColors.Danger else zoneColor(zone)
+
+/** The nearest station in a straight line with its direction; a tap opens its info. */
+@Composable
+internal fun FuelNearbyRow(
+    nearest: NearestFuel, rangeKm: Double, screenUpDeg: () -> Float, onFuel: (FuelStation) -> Unit, modifier: Modifier = Modifier, onLong: ((Boolean) -> Unit)? = null,
+) = InfoRow(
+    NorthstarIcons.Fuel, "Fuel nearby" + (nearest.station.name?.let { " · $it" } ?: ""), units.shortDistance(nearest.distanceM),
+    valueColor = fuelColor(nearest.level(rangeKm)), modifier = Modifier.clickable(role = Role.Button) { onFuel(nearest.station) }.then(modifier),
+    onLong = onLong,
+    arrow = { (nearest.bearingDeg - screenUpDeg()).toFloat() },
+)
+
+/** Next station on the track: distance (+ detour off the track); green/amber/red = what is left of the range there. */
+@Composable
+internal fun FuelOnTrackRow(nav: NavState?, match: TrackMatch?, ahead: FuelAhead?, modifier: Modifier = Modifier, onLong: ((Boolean) -> Unit)? = null) {
+    val fuel = nav?.nextFuel?.takeIf { match != null }
+    InfoRow(
+        NorthstarIcons.Fuel, "Fuel on track" + (fuel?.item?.name?.let { " · $it" } ?: if (fuel == null && ahead != null) " · none" else ""),
+        when {
+            // Distance on the track, plus the detour off it; whether the range reaches it shows in the color
+            fuel != null -> units.distance(fuel.distanceM, 1)
+            ahead != null -> "${if (ahead.marginKm >= 0) "+" else "−"}${units.fromKm(kotlin.math.abs(ahead.marginKm)).roundToInt()} ${units.distanceUnit} at end"
+            else -> NO_VALUE
+        },
+        valueColor = fuelColor(ahead?.level),
+        modifier = modifier,
+        onLong = onLong,
+        extra = fuel?.offsetM?.takeIf { it >= 100 }?.let { "+${units.distance(it, 1)}" },
+    )
+}
+
+@Composable
+internal fun TrackEndRow(nav: NavState?, match: TrackMatch?, tracks: TrackController) = InfoRow(
+    NorthstarIcons.Flag, "Track end" + (match?.let { " · ${units.distance(it.remainingM, 0)}" } ?: ""),
+    match?.let { trackAhead(nav, tracks)?.arrival } ?: NO_VALUE,
+)
+
+/** "Reset" after a fill-up; asks once before it resets. */
+@Composable
+internal fun FuelReset(modifier: Modifier, height: Dp = 56.dp, /** No room for the long answer. */ short: Boolean = false) {
+    var confirm by remember { mutableStateOf(false) }
+    // The remote's frame: "Reset" makes way for the question and comes back after it, the frame goes along
+    val input = LocalInputModeManager.current
+    val reset = remember { FocusRequester() }
+    var asked by remember { mutableStateOf(false) }
+    LaunchedEffect(confirm) {
+        if (asked && input.inputMode == InputMode.Keyboard) runCatching { reset.requestFocus() }
+        asked = confirm
+    }
+    if (confirm) {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WideButton("Cancel", NorthstarColors.Raised, Color.White, Modifier.weight(1f).focusRequester(reset), height) { confirm = false }
+            WideButton(if (short) "Tank full" else "Reset – tank full", NorthstarColors.Trail, NorthstarColors.Night, Modifier.weight(1f), height) { FuelTrip.refuel(); confirm = false }
         }
+    } else {
+        WideButton("Reset", NorthstarColors.Raised, Color.White, modifier.focusRequester(reset), height) { asked = true; confirm = true }
     }
 }
 
@@ -344,7 +402,7 @@ internal fun zoneColor(zone: FuelZone) = when (zone) {
 }
 
 @Composable
-private fun InfoRow(
+internal fun InfoRow(
     icon: ImageVector, label: String, value: String, valueColor: Color = Color.White, modifier: Modifier = Modifier,
     /** Direction to it, clockwise from the top of the screen (read in the draw phase). */
     arrow: (() -> Float)? = null,
@@ -395,13 +453,13 @@ private fun PanelIcon(icon: ImageVector, description: String, active: Boolean, s
 }
 
 @Composable
-private fun WideButton(text: String, color: Color, textColor: Color, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
+private fun WideButton(text: String, color: Color, textColor: Color, modifier: Modifier, height: Dp, onClick: () -> Unit) {
     Box(
-        modifier.height(56.dp).depth(RoundedCornerShape(14.dp), color).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick),
+        modifier.height(height).depth(RoundedCornerShape(14.dp), color).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = textColor, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
 }
 
 
-private fun cardinal(deg: Double): String =
+internal fun cardinal(deg: Double): String =
     listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")[(((deg % 360 + 360) % 360 + 22.5) / 45).toInt() % 8]

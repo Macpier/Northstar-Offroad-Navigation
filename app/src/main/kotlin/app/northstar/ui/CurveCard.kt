@@ -67,19 +67,21 @@ fun CurveShape(c: Curve, color: Color, modifier: Modifier) {
             }
             val minX = pts.minOf { it.x }; val maxX = pts.maxOf { it.x }
             val minY = pts.minOf { it.y }; val maxY = pts.maxOf { it.y }
-            val pad = 10.dp.toPx()
+            // Small symbols (phone in portrait) get a thinner line, or the shape is lost
+            val thin = (size.minDimension / 60.dp.toPx()).coerceAtMost(1f)
+            val pad = 10.dp.toPx() * thin
             val scale = (size.minDimension - 2 * pad) / max(maxX - minX, maxY - minY).coerceAtLeast(1f)
             val ox = (size.width - (maxX - minX) * scale) / 2 - minX * scale
             val oy = (size.height - (maxY - minY) * scale) / 2 - minY * scale
             val path = Path().apply {
                 pts.forEachIndexed { i, p -> if (i == 0) moveTo(ox + p.x * scale, oy + p.y * scale) else lineTo(ox + p.x * scale, oy + p.y * scale) }
             }
-            drawPath(path, color, style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(path, color, style = Stroke(width = 7.dp.toPx() * thin, cap = StrokeCap.Round, join = StrokeJoin.Round))
             // Arrow head at the end
             val end = pts.last(); val prev = pts[pts.size - 2]
             val a = kotlin.math.atan2((end.y - prev.y).toDouble(), (end.x - prev.x).toDouble())
             val tip = Offset(ox + end.x * scale, oy + end.y * scale)
-            val s = 9.dp.toPx()
+            val s = 9.dp.toPx() * thin
             val head = Path().apply {
                 moveTo(tip.x + (s * cos(a)).toFloat(), tip.y + (s * sin(a)).toFloat())
                 lineTo(tip.x + (s * cos(a + 2.4)).toFloat(), tip.y + (s * sin(a + 2.4)).toFloat())

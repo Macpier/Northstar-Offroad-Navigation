@@ -2,6 +2,7 @@ package app.northstar.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -93,6 +94,36 @@ internal fun SurfaceLeft(ahead: TrackAhead, lines: AheadLines) {
         if (left.muchUnknown) SurfaceRow("unknown", units.longDistance(left.unknownM), Color.White, SurfaceGroup.UNKNOWN.color)
     }
     if (lines.arrival) SurfaceRow("arrival", ahead.arrival, Color.White)
+}
+
+/** The same for the dashboard in portrait, in little height: distance and arrival, the bar, then every surface still to come. */
+@Composable
+internal fun SurfaceLeft(ahead: TrackAhead) {
+    val left = ahead.left
+    Row(Modifier.fillMaxWidth()) {
+        Text(units.longDistance(left.totalM), color = Color.White, fontSize = 21.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+        Text(" left", color = NorthstarColors.Muted, fontSize = 14.sp, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline().weight(1f))
+        Text(ahead.arrival, color = Color.White, fontSize = 21.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+    }
+    val p = ahead.progress ?: return
+    SurfaceBar(p, ahead.alongM, ahead.reversed, Modifier.padding(vertical = 2.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        SurfacePart("unpaved", left.unpavedM, SurfaceGroup.UNPAVED)
+        SurfacePart("paved", left.pavedM, SurfaceGroup.PAVED)
+        if (left.muchUnknown) SurfacePart("unknown", left.unknownM, SurfaceGroup.UNKNOWN)
+    }
+}
+
+@Composable
+private fun SurfacePart(label: String, meters: Double, group: SurfaceGroup) = Column {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.padding(end = 4.dp).size(8.dp).background(group.color, RoundedCornerShape(2.dp)))
+        Text(label, color = NorthstarColors.Muted, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1, softWrap = false)
+    }
+    Text(
+        units.longDistance(meters), color = if (group == SurfaceGroup.UNPAVED) group.color else Color.White,
+        fontSize = 15.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+    )
 }
 
 /** Track info of the followed track: ridden and left by surface, arrival. Nothing for other tracks. */

@@ -35,21 +35,22 @@ internal val GAUGE_BLUE = Color(0xFF4A9BFF)
  * marker at the fill level and E / F under it.
  */
 @Composable
-internal fun FuelScale(segments: List<FuelSegment>, fillShare: Float, modifier: Modifier, barHeight: Dp = 22.dp) {
+internal fun FuelScale(segments: List<FuelSegment>, fillShare: Float, modifier: Modifier, barHeight: Dp = 22.dp, /** Between E and F. */ middle: String? = null) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Icon(NorthstarIcons.Fuel, "Fuel", tint = Color.White, modifier = Modifier.size(30.dp))
         Column(Modifier.weight(1f).padding(start = 8.dp)) {
             TankBar(segments, fillShare, Modifier.fillMaxWidth().height(barHeight))
-            EndLabels("E", "F")
+            EndLabels("E", "F", middle)
         }
     }
 }
 
 @Composable
-private fun EndLabels(start: String, end: String) {
+private fun EndLabels(start: String, end: String, middle: String?) {
     Row(Modifier.fillMaxWidth()) {
         Text(start, color = NorthstarColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.weight(1f))
+        if (middle != null) { Text(middle, color = Color.White, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false); Spacer(Modifier.weight(1f)) }
         Text(end, color = NorthstarColors.Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
 }

@@ -33,8 +33,9 @@ No account, no cloud, no ads, no tracking, no sounds.
   instructions and re-routing: offline with the built-in [BRouter](https://github.com/abrensch/brouter) engine,
   or online with [GraphHopper](https://www.graphhopper.com) and your own API key. Avoids motorways and toll roads if you like.
 - **SOS screen** – your position in large type, offline, to read out or share as text.
-- **Dashboard** – map, speed, fuel and rev scale side by side. It works only in landscape and on screens of about
-  7 inches or larger; in portrait and on phones Northstar shows the full-screen map instead.
+- **Dashboard** – map, speed, fuel and rev scale side by side in landscape on screens of about 7 inches or larger. In
+  portrait the map stays on top and "Home" goes through riding data, fuel and apps below it. Phones in landscape and
+  small screens show the full-screen map instead.
 - **Engine data** – rpm, coolant temperature, battery voltage and fault codes from a Bluetooth OBD2 adapter (ELM327).
 - **Handlebar remotes** – DMD Remote 2, and other remotes by teaching their keys.
 - **Group ride over LoRa** – riders on the map, quick messages and a meeting point through your own Meshtastic node, without a
