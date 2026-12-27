@@ -203,9 +203,9 @@ class RemoteFrameDeviceTest {
         reach(DOWN, "the track's row") { it.contains("Test track") && !it.contains("1 POI") }
         assertTrue("no frame to see on the row", drawn())
         val buttons = mutableListOf<String?>()
-        do { push(RIGHT); buttons += framed(); assertTrue("focused, but no frame to see: ${framed()}", drawn()) } while (framed() != "Reverse or stop" && buttons.size < 10)
-        assertTrue("$buttons", buttons.containsAll(listOf("Delete file", "Track info", "Reverse or stop")))
-        push(RIGHT); assertFramed("Reverse or stop") // the row ends here
+        do { push(RIGHT); buttons += framed(); assertTrue("focused, but no frame to see: ${framed()}", drawn()) } while (framed() != FOLLOWING && buttons.size < 10)
+        assertTrue("$buttons", buttons.containsAll(listOf("Delete file", "Track info", FOLLOWING)))
+        push(RIGHT); assertFramed(FOLLOWING) // the row ends here
         push(A); waitUntil("the choice") { shown("Reverse direction") && shown("Stop following") }
         pause(800); push(B); waitUntil("the choice is closed") { !shown("Stop following") }
         pause(500)
@@ -456,6 +456,7 @@ class RemoteFrameDeviceTest {
     private companion object {
         val TRACK = """<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="40.01" lon="-40.01"><name>Test point</name></wpt><trk><name>Test track</name><trkseg>""" +
             (0..50).joinToString("") { """<trkpt lat="${40.0 + it * 0.001}" lon="-40.0"/>""" } + "</trkseg></trk></gpx>"
+        const val FOLLOWING = "Following Reverse or stop"
         const val UP = RemoteKeys.DPAD_UP
         const val DOWN = RemoteKeys.DPAD_DOWN
         const val LEFT = RemoteKeys.DPAD_LEFT
