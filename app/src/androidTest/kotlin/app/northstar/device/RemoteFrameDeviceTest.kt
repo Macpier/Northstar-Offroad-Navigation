@@ -183,7 +183,7 @@ class RemoteFrameDeviceTest {
         val unseen = mutableListOf<String>()
         for (c in SettingsCategory.entries) {
             onMain { click(c.title) }; pause(500)
-            for (i in 1..12) { push(if (i == 1) RIGHT else DOWN); if (!drawn()) unseen += "${c.title}: ${framed()} ($missed)" }
+            for (i in 1..12) { push(if (i == 1) RIGHT else DOWN); if (!drawn()) unseen += "${c.title}: ${framed()} ($missed)".also { if (unseen.isEmpty()) unseen += "On the screen: ${systemWindows()}" } }
         }
         assertEquals("focused, but no frame to see", emptyList<String>(), unseen.distinct())
         // A tile with a gear inside
@@ -413,6 +413,11 @@ class RemoteFrameDeviceTest {
             "windows $windows, animations x${ValueAnimator.getDurationScale()}"
     }
 
+    /** All visible windows of the device, from the top one down: something of Android's may lie over the app. */
+    private fun systemWindows(): String = shell("dumpsys window windows").split(Regex("(?=Window #\\d+ )")).drop(1)
+        .filter { "isVisible=true" in it || "isOnScreen=true" in it }
+        .joinToString { w -> w.lineSequence().first().substringAfter("Window{").substringBefore("}") + " " + Regex("frame=(\\[\\S*)").find(w)?.groupValues?.get(1) }
+
     /** The yellow frame is on the screen at the framed button. */
     private fun drawn(): Boolean {
         // The list may still be scrolling the button into sight: on a slow emulator that takes a while
@@ -469,9 +474,9 @@ class RemoteFrameDeviceTest {
 
     private fun pause(ms: Long) = SystemClock.sleep(ms)
 
-    private fun shell(command: String) {
+    private fun shell(command: String): String {
         val out = instrumentation.uiAutomation.executeShellCommand(command)
-        ParcelFileDescriptor.AutoCloseInputStream(out).use { it.readBytes() }
+        return ParcelFileDescriptor.AutoCloseInputStream(out).use { it.readBytes() }.decodeToString()
     }
 
     private companion object {
