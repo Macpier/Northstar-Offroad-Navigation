@@ -181,7 +181,7 @@ class RemoteFrameDeviceTest {
         val unseen = mutableListOf<String>()
         for (c in SettingsCategory.entries) {
             onMain { click(c.title) }; pause(500)
-            for (i in 1..12) { push(if (i == 1) RIGHT else DOWN); if (!drawn()) unseen += "${c.title}: ${framed()}" }
+            for (i in 1..12) { push(if (i == 1) RIGHT else DOWN); if (!drawn()) unseen += "${c.title}: ${framed()} ($missed)" }
         }
         assertEquals("focused, but no frame to see", emptyList<String>(), unseen.distinct())
         // A tile with a gear inside
@@ -397,6 +397,9 @@ class RemoteFrameDeviceTest {
     private fun click(label: String) = nodes().last { n -> label in words(n) && n.config.getOrNull(SemanticsActions.OnClick) != null }
         .config[SemanticsActions.OnClick].action!!.invoke()
 
+    /** Where the last button without a frame was, for the message of a failed test. */
+    private var missed = ""
+
     /** The yellow frame is on the screen at the framed button. */
     private fun drawn(): Boolean {
         // The list may still be scrolling the button into sight: on a slow emulator that takes a while
@@ -412,9 +415,11 @@ class RemoteFrameDeviceTest {
                 null
             } ?: return false
             val shot = instrumentation.uiAutomation.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false) ?: return@repeat
+            missed = "at ${box.toShortString()} of ${shot.width}x${shot.height}, windows ${onMain { WindowInspector.getGlobalWindowViews().filter { it.isShown }.map { "${it.width}x${it.height}" } }}"
             box.inset(-12, -12)
             if (!box.intersect(0, 0, shot.width, shot.height)) return@repeat
             val px = IntArray(box.width() * box.height()).also { shot.getPixels(it, 0, box.width(), box.left, box.top, box.width(), box.height()) }
+            missed += ", yellowish ${px.count { Color.red(it) > 150 && Color.green(it) > 110 && Color.blue(it) < Color.green(it) - 40 }}, most ${px.toList().groupingBy { it }.eachCount().maxBy { it.value }.let { "#%06X %d of %d".format(it.key and 0xFFFFFF, it.value, px.size) }}"
             if (px.count { abs(Color.red(it) - 0xFF) < 12 && abs(Color.green(it) - 0xC9) < 12 && abs(Color.blue(it) - 0x4D) < 16 } > 150) return true
         }
         // What the screen showed instead: device-tests.yml uploads these pictures when a test fails
