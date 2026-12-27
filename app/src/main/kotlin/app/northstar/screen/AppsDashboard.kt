@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,7 +85,8 @@ private val APP_ICON = 52.dp
  */
 @Composable
 internal fun AppsPanels(modifier: Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // A group of its own: to the right of an app is the widget, not a button of the bar below
+    Row(modifier.focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FavoritesPanel(Modifier.weight(0.42f).fillMaxHeight())
         WidgetPanel(Modifier.weight(0.58f).fillMaxHeight())
     }
@@ -254,6 +256,9 @@ private fun WidgetPanel(modifier: Modifier) {
                     factory = { ctx ->
                         DashWidget.host(ctx).createView(ctx, id, info).apply {
                             setPadding(0, 0, 0, 0)
+                            // Touch only: the remote's frame would vanish in the widget, which shows none
+                            isFocusable = false
+                            descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
                             // Tell the widget its room on every size change, so it picks a fitting layout
                             addOnLayoutChangeListener { _, l, t, r, b, ol, ot, oR, oB ->
                                 if (r - l != oR - ol || b - t != oB - ot) with(density) {

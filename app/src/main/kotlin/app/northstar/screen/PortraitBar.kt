@@ -1,6 +1,5 @@
 package app.northstar.screen
 
-import android.app.Activity
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.northstar.location.NavService
 import app.northstar.ui.MenuPage
 import app.northstar.ui.NorthstarColors
 import app.northstar.ui.NorthstarIcons
@@ -58,6 +56,7 @@ internal fun portraitBarHeight(): Dp = PORTRAIT_BAR_BUTTONS + 12.dp + navigation
 @Composable
 internal fun PortraitBar(onMenuAt: (MenuPage) -> Unit, onSettings: (SettingsSection?) -> Unit, modifier: Modifier) {
     val context = LocalContext.current
+    val exit = rememberExit()
     var sos by remember { mutableStateOf(false) }
     if (sos) SosCard { sos = false }
     Row(
@@ -72,10 +71,7 @@ internal fun PortraitBar(onMenuAt: (MenuPage) -> Unit, onSettings: (SettingsSect
             context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         PortraitButton(NorthstarIcons.Settings, "Settings", m) { onSettings(null) }
-        PortraitButton(NorthstarIcons.Power, "Exit", m) {
-            NavService.stop(context)
-            (context as? Activity)?.finishAndRemoveTask()
-        }
+        PortraitButton(NorthstarIcons.Power, "Exit", m, onClick = exit)
     }
 }
 

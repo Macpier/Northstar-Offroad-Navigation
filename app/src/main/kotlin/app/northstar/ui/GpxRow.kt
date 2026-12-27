@@ -1,5 +1,6 @@
 package app.northstar.ui
 
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -103,15 +104,15 @@ internal fun PictureBox(onClick: (() -> Unit)? = null, label: String? = null, co
 
 /** The bin was tapped: delete [name]? (Cancel / Delete in red). [question] says it better where [name] alone would mislead. */
 @Composable
-internal fun DeleteQuestion(asked: Boolean, name: String, onClose: () -> Unit, question: String = "Delete “$name”?", onDelete: () -> Unit) {
+internal fun DeleteQuestion(asked: Boolean, frame: QuestionFrame, name: String, onClose: () -> Unit, question: String = "Delete “$name”?", onDelete: () -> Unit) {
     // In the last row of the list the question would open below the edge of the screen
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(asked) { if (asked) { delay(350); view.bringIntoView() } }
     AnimatedVisibility(asked, Modifier.bringIntoViewRequester(view)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(question, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClose, modifier = Modifier.height(48.dp)) { Text("Cancel") }
-            DangerButton("Delete", onDelete)
+            TextButton(onClick = onClose, modifier = Modifier.height(48.dp).focusRequester(frame.no)) { Text("Cancel") }
+            DangerButton("Delete", onClick = onDelete)
         }
     }
 }

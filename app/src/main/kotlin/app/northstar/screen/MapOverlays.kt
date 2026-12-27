@@ -206,7 +206,9 @@ internal fun MapOverlays(
     LaunchedEffect(routeChoice, routeChoiceTouch, routeProfile, routeBusy, routeFiles) { if (routeChoice && routeBusy == null && routeFiles.isEmpty()) { delay(ROUTE_CHOICE_VISIBLE_MS); routeChoice = false } }
     // Riding aid (screen/NearestFuelUi.kt): the nearest fuel station; with a followed track only if nearer than the next one on it
     val nearestFuel = besideTrack(rememberNearestFuel(map, nav, settings.nearestFuel && gps.gpsOk), nav, tracks.activeKey != null)
-    BoxWithConstraints(Modifier.fillMaxSize().background(NorthstarColors.Night)) {
+    // Handlebar remote: on the dashboards the joystick moves a frame over the buttons (screen/RemoteFrame.kt)
+    val frame = LocalRemoteFrame.current
+    BoxWithConstraints(Modifier.fillMaxSize().background(NorthstarColors.Night).frameArea(frame, frame.dashboard)) {
     // Landscape dashboard: map, speed and fuel panels side by side, rev bar and button bar below. Made for 7" tablets:
     // a phone in landscape (~390dp high) has no room for the panels above the bars – it gets the map and the button bar
     val dashFits = maxWidth > maxHeight && maxWidth >= 640.dp && maxHeight >= DASH_MIN_HEIGHT
@@ -214,6 +216,7 @@ internal fun MapOverlays(
     val panels = dash && !fullMap
     // "Map" view: the map alone over the whole screen – the rev bar and button bar hide (back via the dock or Back)
     val barShown = dash && !fullMap
+    SideEffect { frame.dashboardShown = barShown }
     val apps = appsPage && settings.appsDashboard
     // Speed, curve and GPS state are in the riding dashboard's panels; the apps dashboard puts curve and GPS problems back on the map
     val dataPanels = panels && !apps
@@ -359,7 +362,7 @@ internal fun MapOverlays(
             modifier = Modifier.align(Alignment.BottomCenter),
         )
         // Dashboard: gear on the map opens the map settings
-        if (panels) MapGear(Modifier.align(Alignment.TopEnd).padding(end = edge, top = edge)) { onSettingsAt(app.northstar.ui.SettingsSection.MAP) }
+        if (panels) MapGear(Modifier.align(Alignment.TopEnd).padding(end = edge, top = edge).notFramed()) { onSettingsAt(app.northstar.ui.SettingsSection.MAP) }
 
         Column(
             modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomHeightPx = it.height }.safeDrawingPadding()

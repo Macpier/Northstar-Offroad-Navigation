@@ -103,7 +103,7 @@ fun RaisedChip(text: String, selected: Boolean, modifier: Modifier = Modifier, h
     val bg = if (selected) MaterialTheme.colorScheme.primary else SecondaryColor
     Box(
         modifier.height(height).depth(CircleShape, bg, pressed = selected).clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
+            .clickable(null, frameAround(CircleShape), role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -151,7 +151,7 @@ private fun RaisedButton(
     Row(
         modifier.defaultMinSize(minWidth = 58.dp, minHeight = 40.dp).alpha(if (enabled) 1f else 0.45f)
             .depth(shape, fill).clip(shape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(padding),
+            .clickable(null, frameAround(shape), enabled = enabled, role = Role.Button, onClick = onClick).padding(padding),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {

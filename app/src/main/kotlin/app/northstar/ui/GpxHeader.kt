@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -94,7 +93,7 @@ internal fun syncLine(sync: SyncFolderUi): String = when {
 private fun SyncButton(sync: SyncFolderUi, onClick: () -> Unit) {
     Surface(
         onClick = onClick, enabled = !sync.busy, shape = CircleShape, color = Color.Transparent,
-        modifier = Modifier.size(52.dp).depth(CircleShape, MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.size(52.dp).depth(CircleShape, MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.outlineVariant).framedOnFocus(CircleShape),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(

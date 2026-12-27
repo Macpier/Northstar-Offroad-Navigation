@@ -1,5 +1,7 @@
 package app.northstar.recording
 
+import androidx.compose.ui.focus.focusRequester
+import app.northstar.ui.rememberQuestionFrame
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import app.northstar.ui.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import app.northstar.ui.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import app.northstar.ui.TextButton
@@ -187,6 +189,7 @@ private class RowActions(
 @Composable
 private fun RecordingRow(r: RecordingFile, actions: RowActions) {
     var confirmDelete by remember(r.file) { mutableStateOf(false) }
+    val frame = rememberQuestionFrame(confirmDelete)
     var info by remember(r.file) { mutableStateOf(false) }
     if (info) RecordingInfoDialog(r.file, r.title, { info = false }) { actions.rename(r.file, it) }
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp)) {
@@ -203,14 +206,14 @@ private fun RecordingRow(r: RecordingFile, actions: RowActions) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (confirmDelete) {
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmDelete = false }, modifier = Modifier.focusRequester(frame.no)) { Text("Cancel") }
                 DangerButton("Delete") { actions.delete(r.file) }
             } else {
                 TextButton(onClick = { actions.addAsTrack(r.file) }) { Text("Add as track") }
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = { actions.share(r.file) }) { Icon(NorthstarIcons.Share, "Share") }
                 IconButton(onClick = { actions.save(r.file) }) { Icon(NorthstarIcons.Save, "Save as …") }
-                IconButton(onClick = { confirmDelete = true }) {
+                IconButton(onClick = { confirmDelete = true }, modifier = Modifier.focusRequester(frame.asked)) {
                     Icon(NorthstarIcons.Delete, "Delete recording", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

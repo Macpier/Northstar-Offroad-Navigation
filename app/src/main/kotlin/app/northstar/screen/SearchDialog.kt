@@ -134,7 +134,7 @@ internal fun SearchDialog(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             // The keyboard covers half the screen in landscape: Search hides it so the results show
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { focusManager.clearFocus(); keyboard?.hide() }),
-            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            modifier = Modifier.fillMaxWidth().typedByTouch().focusRequester(focus),
         )
         val list = hits
         when {

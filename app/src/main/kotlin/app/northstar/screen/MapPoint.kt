@@ -101,7 +101,7 @@ internal fun MapPointDialog(
             coords(ll.latitude, ll.longitude),
         )
         ToolHint(facts.joinToString(" · "))
-        OutlinedTextField(name, { name = it.take(60) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(name, { name = it.take(60) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth().typedByTouch())
         PanelButton("Save as POI", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White) {
             savePoi(place().copy(kind = poiStamp())); onDismiss()
         }
