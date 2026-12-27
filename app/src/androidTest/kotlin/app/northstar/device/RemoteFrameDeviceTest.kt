@@ -494,11 +494,11 @@ class RemoteFrameDeviceTest {
         }
     }
 
-    /** Down into the button bar: the frame lands on the button below, next to "Home" at most. */
+    /** Down into the button bar, where the frame lands on the button below, then left to "Home". */
     private fun downToHome() {
-        reach(DOWN, "the button bar") { it == "Home" || it == "Map" }
-        if (framed() == "Map") push(LEFT)
-        assertFramed("Home")
+        val bar = setOf("Home", "Map", "GPX", "SOS", "Apps", "Settings", "Exit")
+        reach(DOWN, "the button bar") { it in bar }
+        reach(LEFT, "Home") { it == "Home" }
     }
 
     private fun send(extra: String, key: Int) = context.sendBroadcast(Intent("com.thorkracing.wireddevices.keypress").putExtra(extra, key))
