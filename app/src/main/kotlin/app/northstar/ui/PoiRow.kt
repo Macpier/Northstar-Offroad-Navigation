@@ -32,7 +32,7 @@ internal fun PoiRow(
     onShow: () -> Unit, onVisible: (Boolean) -> Unit, onChange: (Waypoint) -> Unit, onDelete: () -> Unit,
 ) {
     var confirm by remember(w) { mutableStateOf(false) }
-    val frame = rememberQuestionFrame(confirm)
+    val frame = rememberQuestionFrame(confirm) { confirm = false }
     var editing by remember(w) { mutableStateOf(false) }
     var info by remember(w) { mutableStateOf(false) }
     if (info) PoiInfoDialog(w, onInfo) { info = false }

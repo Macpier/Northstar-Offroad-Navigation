@@ -29,7 +29,7 @@ import app.northstar.download.Phase
 internal fun OverviewMapCard(d: DownloadUi) {
     val installed = d.overview
     var confirm by remember { mutableStateOf(false) }
-    val frame = rememberQuestionFrame(confirm)
+    val frame = rememberQuestionFrame(confirm) { confirm = false }
     Card {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
             Text("World map (fast zooming out)", style = MaterialTheme.typography.titleMedium)

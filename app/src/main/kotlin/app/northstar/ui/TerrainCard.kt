@@ -110,7 +110,7 @@ private fun AllMapsButton(maps: List<MapStorage.MapEntry>, d: DownloadUi) {
         missing.isEmpty() -> Row(verticalAlignment = Alignment.CenterVertically) {
             Text("✓ All maps have elevation data", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             var confirm by remember { mutableStateOf(false) }
-            val frame = rememberQuestionFrame(confirm)
+            val frame = rememberQuestionFrame(confirm) { confirm = false }
             if (confirm) DangerButton("Delete ${mb(d.terrainBytes)}", Modifier.focusRequester(frame.no)) { confirm = false; d.onDeleteTerrain() }
             else IconButton(onClick = { confirm = true }, modifier = Modifier.focusRequester(frame.asked)) { Icon(NorthstarIcons.Delete, "Delete elevation data", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
@@ -156,7 +156,7 @@ private fun TerrainByMap(maps: List<MapStorage.MapEntry>, downloads: DownloadUi)
                 Text("${plural(usage.unused.size, "tile")} · ${mb(usage.unused.values.sum())}", style = MaterialTheme.typography.bodySmall, color = note)
             }
             var confirm by remember { mutableStateOf(false) }
-            val frame = rememberQuestionFrame(confirm)
+            val frame = rememberQuestionFrame(confirm) { confirm = false }
             if (confirm) DangerButton("Delete", Modifier.focusRequester(frame.no)) { confirm = false; downloads.onDeleteTerrainTiles(usage.unused.keys) }
             else IconButton(onClick = { confirm = true }, modifier = Modifier.focusRequester(frame.asked)) { Icon(NorthstarIcons.Delete, "Delete elevation data", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }

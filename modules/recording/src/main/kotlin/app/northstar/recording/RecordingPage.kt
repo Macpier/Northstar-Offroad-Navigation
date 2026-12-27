@@ -189,7 +189,7 @@ private class RowActions(
 @Composable
 private fun RecordingRow(r: RecordingFile, actions: RowActions) {
     var confirmDelete by remember(r.file) { mutableStateOf(false) }
-    val frame = rememberQuestionFrame(confirmDelete)
+    val frame = rememberQuestionFrame(confirmDelete) { confirmDelete = false }
     var info by remember(r.file) { mutableStateOf(false) }
     if (info) RecordingInfoDialog(r.file, r.title, { info = false }) { actions.rename(r.file, it) }
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp)) {
