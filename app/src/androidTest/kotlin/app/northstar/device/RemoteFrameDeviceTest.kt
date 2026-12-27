@@ -363,10 +363,10 @@ class RemoteFrameDeviceTest {
         push(A); assertFramed("Cancel")
         push(A); assertFramed("Reset")
         push(UP); assertTrue(framed().orEmpty(), framed().orEmpty().contains("Trip"))
-        reach(DOWN, "Home") { it == "Home" }
+        downToHome()
         push(A); waitUntil("the apps page") { shown("Choose widget") }
         push(UP); assertFramed("Add app")
-        push(DOWN); assertFramed("Home")
+        downToHome()
         push(A); waitUntil("the riding page") { !shown("Choose widget") && !shown("Reset") }
         // The engine lamp is there on every page
         reach(UP, "the engine lamp") { "engine fault" in it }
@@ -492,6 +492,13 @@ class RemoteFrameDeviceTest {
             assertTrue("$what not reached: $seen", seen.size <= max)
             push(key); seen += framed()
         }
+    }
+
+    /** Down into the button bar: the frame lands on the button below, next to "Home" at most. */
+    private fun downToHome() {
+        reach(DOWN, "the button bar") { it == "Home" || it == "Map" }
+        if (framed() == "Map") push(LEFT)
+        assertFramed("Home")
     }
 
     private fun send(extra: String, key: Int) = context.sendBroadcast(Intent("com.thorkracing.wireddevices.keypress").putExtra(extra, key))
