@@ -114,11 +114,20 @@ class MainActivity : ComponentActivity() {
     override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean =
         keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || super.onKeyUp(keyCode, event)
 
+    // "Exit": closed for the rider from now on. Android may destroy the screen only seconds later; a route that started in
+    // between would be gone at the next start, without the question
+    override fun onPause() {
+        if (isFinishing) leaveRoutes()
+        super.onPause()
+    }
+
+    private fun leaveRoutes() { if (RouteNavigator.screen === routeScreen) RouteNavigator.screen = null }
+
     override fun onDestroy() {
         // App is really finishing (not just rotated/covered) → stop the GPS service too
         if (isFinishing) {
             NavService.stop(this)
-            if (RouteNavigator.screen === routeScreen) RouteNavigator.screen = null
+            leaveRoutes()
         }
         super.onDestroy()
     }

@@ -42,7 +42,7 @@ internal fun MissingRoutingFiles(goal: RouteGoal, onLater: (() -> Unit)? = null)
     val size by produceState<Long?>(null, missing) { value = withContext(Dispatchers.IO) { missing.sumOf(c::estimateBytes) } }
     when {
         job?.active == true -> Text(
-            "Downloading routing files … " + if (job.total > 0) "${job.done * 100 / job.total} %" else "",
+            "Downloading routing files … " + if (job.total > 0) "${job.done * 100 / job.total}\u00A0%" else "",
             color = Color.White, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 6.dp),
         )
         else -> {
