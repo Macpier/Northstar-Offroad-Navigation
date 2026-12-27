@@ -49,6 +49,17 @@ jobs:
       - name: Device tests
         timeout-minutes: 18
         run: tools/device-tests.sh
+      - name: Pictures of missing frames
+        if: failure()
+        timeout-minutes: 1
+        run: timeout 40 "$ANDROID_HOME/platform-tools/adb" pull /sdcard/Download/no-frame "$RUNNER_TEMP/no-frame" || true
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: no-frame
+          path: ${{ runner.temp }}/no-frame
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Log
         if: failure()
         timeout-minutes: 1

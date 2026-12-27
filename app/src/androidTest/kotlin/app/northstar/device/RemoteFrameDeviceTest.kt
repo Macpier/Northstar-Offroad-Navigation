@@ -417,6 +417,8 @@ class RemoteFrameDeviceTest {
             val px = IntArray(box.width() * box.height()).also { shot.getPixels(it, 0, box.width(), box.left, box.top, box.width(), box.height()) }
             if (px.count { abs(Color.red(it) - 0xFF) < 12 && abs(Color.green(it) - 0xC9) < 12 && abs(Color.blue(it) - 0x4D) < 16 } > 150) return true
         }
+        // What the screen showed instead: device-tests.yml uploads these pictures when a test fails
+        shell("mkdir -p /sdcard/Download/no-frame"); shell("screencap -p /sdcard/Download/no-frame/${SystemClock.elapsedRealtime()}.png")
         return false
     }
 
