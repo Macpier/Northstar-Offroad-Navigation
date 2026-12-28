@@ -36,6 +36,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
+/** The stage after a finished one, in the direction ridden so far. */
+internal class StageAfter(val key: String, val name: String, val reversed: Boolean)
+
 /** The imported GPX files, which tracks are hidden, and the followed (active) track with its map data. */
 @Stable
 internal class TrackController(private val repo: GpxRepository) {
@@ -103,8 +106,20 @@ internal class TrackController(private val repo: GpxRepository) {
         activeKey = repo.activeKey
     }
 
+    /** The followed track was ridden to its end: the stage after it, still offered for a while. */
+    var stageAfter by mutableStateOf<StageAfter?>(null)
+        internal set
+
+    /** The followed track is done ([NavState.finished]): stop following, offer the next stage. */
+    fun finish() {
+        val next = nextStage?.let { (key, track) -> StageAfter(key, track.name, activeReversed) }
+        follow(null)
+        stageAfter = next
+    }
+
     /** Follow a track (null = stop following). */
     fun follow(key: String?, reversed: Boolean = false) {
+        stageAfter = null
         activeKey = key; repo.activeKey = key
         activeReversed = reversed; repo.activeReversed = reversed
     }
@@ -249,6 +264,7 @@ internal fun TrackSync(tracks: TrackController, map: NorthstarMap, look: MapLook
         map.tracks.setObstacles(tracks.trackData?.surface?.obstacles?.onTrack?.map { it.item }.orEmpty())
     }
     SurfaceSync(tracks, map, settings)
+    TrackFinishSync(tracks, nav)
     // Progress along the track and the off-track line
     LaunchedEffect(nav?.match, activeKey) {
         val match = nav?.match

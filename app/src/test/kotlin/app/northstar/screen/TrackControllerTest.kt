@@ -56,6 +56,21 @@ class TrackControllerTest {
     }
 
     @Test
+    fun `a finished track is no longer followed and the next stage stays on offer`() = runTest {
+        val ctx = FakeContext(tmp)
+        val c = TrackController(GpxRepository(ctx))
+        c.add(File(tmp, "ACT.gpx").apply { writeText(twoDays()) })
+        c.follow("ACT.gpx#0")
+        c.finish()
+        assertNull(c.activeKey); assertNull(TrackController(GpxRepository(ctx)).activeKey, "also after a restart")
+        assertEquals("ACT.gpx#1", c.stageAfter?.key); assertEquals("Day 2", c.stageAfter?.name)
+        c.follow("ACT.gpx#1")
+        assertNull(c.stageAfter)
+        c.finish()
+        assertNull(c.activeKey); assertNull(c.stageAfter, "the last stage")
+    }
+
+    @Test
     fun `a track deleted while the files are read stays deleted`() = kotlinx.coroutines.runBlocking {
         fun big(n: Int) = "<gpx version=\"1.1\"><trk><name>T$n</name><trkseg>" +
             (0 until 3000).joinToString("") { "<trkpt lat=\"${46 + it * 0.0001}\" lon=\"14.0\"/>" } + "</trkseg></trk></gpx>"

@@ -399,6 +399,9 @@ internal fun MapOverlays(
             if (nav?.nearEnd == true && next != null) {
                 Banner("Next: ${next.second.name}", "Follow", color = Color(0xF02E7D32)) { onFollow(next.first, tracks.activeReversed) }
             }
+            tracks.stageAfter?.let { s ->
+                Banner("Next: ${s.name}", "Follow", color = Color(0xF02E7D32), onClose = { tracks.stageAfter = null }) { onFollow(s.key, s.reversed) }
+            }
             // Modules' panels (group ride: alerts from other riders, quick messages)
             val enabledModules by app.northstar.modules.Modules.enabled.collectAsState()
             for (m in enabledModules) androidx.compose.runtime.key(m.id) { m.MapPanel(app.northstar.modules.Modules.host) }

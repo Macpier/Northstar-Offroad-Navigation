@@ -240,15 +240,26 @@ class TracksLayer(private val density: Float) : Layer() {
     fun setStyle(widthScale: Float, color: Int?, opacity: Float, poiColor: Int, poiScale: Float) {
         trackColor = color
         alpha = (opacity.coerceIn(0.1f, 1f) * 255).toInt()
-        casing.setStrokeWidth(dp(9f * widthScale)); line.setStrokeWidth(dp(5f * widthScale))
-        casingActive.setStrokeWidth(dp(12f * widthScale)); lineActive.setStrokeWidth(dp(8f * widthScale))
-        block.setStrokeWidth(dp(5f * widthScale)); blockActive.setStrokeWidth(dp(8f * widthScale))
-        done.setStrokeWidth(dp(6f * widthScale))
+        this.widthScale = widthScale
         done.setColor(withAlpha(DONE))
         this.poiColor = poiColor
         poiSizePx = dp(22f * poiScale.coerceIn(0.5f, 2.5f)).toInt()
         poiIcons.clear()
         requestRedraw()
+    }
+
+    /** Zoom shown while the map glides between two levels: the lines keep their width. Null at rest. */
+    @Volatile var gliding: Double? = null
+    @Volatile private var widthScale = 1f
+    private var drawnScale = 1f
+
+    private fun setWidths(f: Float) {
+        if (f == drawnScale) return
+        drawnScale = f
+        casing.setStrokeWidth(dp(9f * f)); line.setStrokeWidth(dp(5f * f))
+        casingActive.setStrokeWidth(dp(12f * f)); lineActive.setStrokeWidth(dp(8f * f))
+        block.setStrokeWidth(dp(5f * f)); blockActive.setStrokeWidth(dp(8f * f))
+        done.setStrokeWidth(dp(6f * f))
     }
 
     @Volatile private var trackColor: Int? = null
@@ -319,6 +330,7 @@ class TracksLayer(private val density: Float) : Layer() {
         currentRotation = rotation
         val zoom = zoomLevel.toInt()
         lastZoom = zoom
+        setWidths(widthScale * glideScale(zoomLevel, gliding))
         val size = MercatorProjection.getMapSize(zoomLevel, displayModel.tileSize).toDouble()
         val ox = topLeftPoint.x; val oy = topLeftPoint.y
         val w = canvas.width.toFloat(); val h = canvas.height.toFloat()

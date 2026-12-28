@@ -235,7 +235,7 @@ private fun SettingsContent(
                 { m -> ToggleTile(NorthstarIcons.MyLocation, "GPS in the status bar", "Signal and accuracy, e.g. GPS ±${units.heightText(5.0)}", s.showGpsStatus, m) { s.showGpsStatus = it } },
                 { m ->
                     ToggleTile(
-                        NorthstarIcons.Compass, "Compass when standing", if (hasCompass) "Track-up also while stopped" else "This device has no compass",
+                        NorthstarIcons.Compass, "Compass when standing", if (hasCompass) "Turns the map until you ride off" else "This device has no compass",
                         s.compassWhenStanding && hasCompass, m, enabled = hasCompass,
                     ) { s.compassWhenStanding = it }
                 },
