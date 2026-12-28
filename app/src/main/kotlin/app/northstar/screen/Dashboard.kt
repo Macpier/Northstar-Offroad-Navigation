@@ -191,9 +191,18 @@ internal fun EngineLine(coolantWarnC: Int, modifier: Modifier, /** One below the
         }
         app.northstar.obd.EngineFaultLight(Modifier.size(44.dp))
     } else Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            EngineValue(NorthstarIcons.Thermometer, "Coolant", coolantText, coolantColor.copy(alpha = alpha), Modifier.weight(1f))
-            EngineValue(NorthstarIcons.Battery, "Battery", voltText, voltColor, Modifier.weight(1f))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Half the panel each, both values the same size: smaller, never cut
+            val room = with(LocalDensity.current) { (maxWidth / 2 - ENGINE_ICON - ENGINE_GAP * 2).toPx() }
+            val measurer = rememberTextMeasurer()
+            val base = LocalTextStyle.current.merge(MapNumber)
+            val k = shrinkToFit { k ->
+                listOfNotNull(coolantText, voltText).all { measurer.measure(it, base.copy(fontSize = ENGINE_FONT * k), softWrap = false, maxLines = 1).size.width + 1 <= room }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                EngineValue(NorthstarIcons.Thermometer, "Coolant", coolantText, coolantColor.copy(alpha = alpha), Modifier.weight(1f), font = ENGINE_FONT * k)
+                EngineValue(NorthstarIcons.Battery, "Battery", voltText, voltColor, Modifier.weight(1f), font = ENGINE_FONT * k)
+            }
         }
         // Engine light centered below the two values
         app.northstar.obd.EngineFaultLight()
@@ -205,12 +214,15 @@ private const val COLD_C = 60.0
 /** Battery voltage outside [LOW_V, HIGH_V] is red. */
 private const val LOW_V = 12.5
 private const val HIGH_V = 14.7
+private val ENGINE_FONT = 26.sp
+private val ENGINE_ICON = 26.dp
+private val ENGINE_GAP = 6.dp
 
 @Composable
-private fun EngineValue(icon: ImageVector, description: String, value: String?, color: Color, modifier: Modifier, small: Boolean = false) {
+private fun EngineValue(icon: ImageVector, description: String, value: String?, color: Color, modifier: Modifier, small: Boolean = false, font: TextUnit = 19.sp) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        Icon(icon, description, tint = color, modifier = Modifier.size(if (small) 18.dp else 26.dp))
-        Text(value ?: NO_VALUE, color = color, fontSize = if (small) 19.sp else 26.sp, style = MapNumber, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = if (small) 4.dp else 6.dp))
+        Icon(icon, description, tint = color, modifier = Modifier.size(if (small) 18.dp else ENGINE_ICON))
+        Text(value ?: NO_VALUE, color = color, fontSize = font, style = MapNumber, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = if (small) 4.dp else ENGINE_GAP))
     }
 }
 
