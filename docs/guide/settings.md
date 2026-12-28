@@ -10,10 +10,10 @@ The settings are sorted into categories in a bar on the left: **Dashboard, Map, 
 Dashboard switches and screen orientation
 ```
 
-- **Dashboard:** shows the speed and fuel panels. Works only in landscape and on screens of about 7 inches or more. When off, landscape shows the map only: tap the map for its buttons, where “Back to dashboard” switches the panels on again and “Settings” opens the settings.
+- **Dashboard:** shows the speed and fuel panels; in landscape on screens of about 7 inches or more, in portrait on phones too, see [Dashboard in portrait](riding-screens.md#dashboard-in-portrait). When off, portrait shows the map with a button bar, and landscape shows the map only: tap the map for its buttons, where “Back to dashboard” switches the panels on again and “Settings” opens the settings.
 - **Status bar:** a thin bar at the very top with battery, clock, sunset, GPS, altitude and the Bluetooth devices, see [Status line](riding-screens.md#status-line).
 - **Screen orientation:** Auto, Landscape (default) or Portrait, and “Turn by 180°”, see [Screen orientation](riding-screens.md#screen-orientation).
-- **Apps dashboard:** adds a second dashboard with your favourite apps and a widget, see [Apps dashboard](riding-screens.md#apps-dashboard).
+- **Apps dashboard:** adds a second dashboard, in portrait a page, with your favourite apps and a widget, see [Apps dashboard](riding-screens.md#apps-dashboard).
 
 ```{figure} ../images/settings-portrait.webp
 :alt: Settings in portrait
@@ -156,7 +156,7 @@ Functions of the keys
 
 ### Buttons of the handlebar remote
 
-| Button | Dashboards | Full-screen map and portrait | Menus and dialogs |
+| Button | Dashboards | Full-screen map | Menus and dialogs |
 |---|---|---|---|
 | **Joystick** | Move the yellow frame over the buttons | Move the map – a crosshair appears | Move the yellow frame |
 | **A** | Press the framed button; without a frame: back to your position; map moved: menu for the crosshair point | Back to your position; map moved: menu for the crosshair point | Press the framed button |
@@ -172,7 +172,7 @@ What the joystick reaches on the dashboard. The dashed lines are drawn into the 
 ```
 
 - **One push, one step:** let the joystick go back to the middle, then push again for the next button.
-- **The first push** on a dashboard only shows the frame, on “GPX”. It goes away after 10 seconds without a push or when you touch the screen. The frame passes the crosshair on the map by.
+- **The first push** on a dashboard only shows the frame, on “GPX”, in portrait on “Home”. It goes away after 10 seconds without a push or when you touch the screen. The frame passes the crosshair on the map by.
 - **Exit** asks first when you press it with the remote, so that one wrong press does not end the navigation.
 - **Only by touch:** the gears and the rev bar on the dashboard (their pages are in the settings too), the widget on the apps dashboard, and text fields.
 

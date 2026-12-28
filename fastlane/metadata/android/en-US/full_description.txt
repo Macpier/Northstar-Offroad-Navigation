@@ -18,7 +18,7 @@ Northstar is a navigator for riding off-road: it shows offline maps, follows you
 
 <b>On the motorcycle</b>
 <ul>
-<li>Dashboard for 7-inch tablets with speed, fuel and engine values from an OBD2 adapter</li>
+<li>Dashboard for 7-inch tablets, in portrait for phones too, with speed, fuel and engine values from an OBD2 adapter</li>
 <li>Portrait and landscape, night map, high contrast</li>
 <li>Works with handlebar remotes</li>
 </ul>

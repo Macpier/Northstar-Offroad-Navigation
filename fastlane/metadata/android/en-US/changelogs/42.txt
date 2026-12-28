@@ -1,9 +1,10 @@
 New:
-- Handlebar remote: the joystick moves a yellow frame over the buttons, on both dashboards, in menus and dialogs
+- Dashboard in portrait, on tablets and phones
+- Handlebar remote: the joystick moves a yellow frame over the buttons, on the dashboards, in menus and dialogs
 - Search for restaurants and motorcycle dealers
 
 Improved:
 - "Reverse" and "Stop following" ask first
 - The search finds many more cafés
 - "Fuel on track" and "Fuel nearby" instead of "Next fuel" and "Nearest"
-- Missing routing files: the download stays in sight, the route also starts if the files arrive while it is being computed
+- Missing routing files: the download stays in sight, the route starts when they are there

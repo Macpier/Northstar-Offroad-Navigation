@@ -3,7 +3,7 @@
 ## Dashboard (Home)
 
 ```{important}
-The dashboard works only in landscape and on screens of about 7 inches or more. In portrait and on phones Northstar shows the full-screen map with a button bar instead; all other functions are the same. If the dashboard is missing on a 7-inch tablet, choose a smaller display size in the Android settings.
+In landscape the dashboard needs a screen of about 7 inches or more. Held upright it also works on phones, with other pages: see [Dashboard in portrait](#dashboard-in-portrait). Where there is no room for it – phones in landscape, small phones, split screen – Northstar shows the full-screen map with a button bar instead; all other functions are the same. If the dashboard is missing on a 7-inch tablet, choose a smaller display size in the Android settings.
 ```
 
 Where it fits, the dashboard is the start screen.
@@ -54,7 +54,7 @@ While you follow a track or a route, the next station along it comes first (“F
 
 ### With the handlebar remote
 
-The joystick of the [handlebar remote](settings.md#buttons-of-the-handlebar-remote) moves a yellow frame over the buttons of both dashboards, button A presses the framed one. The frame goes away with button B, with a touch or after 10 seconds without a push.
+The joystick of the [handlebar remote](settings.md#buttons-of-the-handlebar-remote) moves a yellow frame over the buttons of both dashboards, button A presses the framed one. In landscape it starts at “GPX”, in portrait at “Home”. The frame goes away with button B, with a touch or after 10 seconds without a push.
 
 ```{figure} ../images/remote-frame.webp
 :alt: Dashboard with the yellow frame of the remote around the GPX button
@@ -80,9 +80,44 @@ Status line
 - **Middle:** GPS accuracy and altitude. On phones held upright the altitude is left out, so the devices on the right stay fully visible.
 - **Right:** the Bluetooth devices in use – OBD2, Remote and LoRa – each with a Bluetooth symbol: blue when connected, grey when not. A device appears only when its function is switched on.
 
+## Dashboard in portrait
+
+Held upright, tablets and phones show the map on top and the dashboard below it.
+
+```{figure} ../images/portrait.webp
+:alt: Dashboard in portrait with map, strip and the riding page
+:width: 50%
+
+Dashboard in portrait on a tablet: the riding page
+```
+
+- **Strip below the map:** on every page the speed, the next curve (red with the way back when you are off the track), coolant, battery and the engine lamp.
+- **Home** goes to the next page below the strip; the dots on the button show which one you see. Android's Back leads to the riding page.
+- **Riding page:** rev bar, fuel and range, what is left of the track by surface with the arrival, and the fuel station that matters.
+- **Fuel page:** trips, distance today and since the fill-up, fuel stations and **Reset** after filling up.
+- **Apps page:** your favourite apps and the widget, only with the [apps dashboard](#apps-dashboard) switched on.
+
+```{figure} ../images/portrait-fuel.webp
+:alt: Dashboard in portrait with the fuel page
+:width: 50%
+
+The fuel page
+```
+
+Tablets have the buttons Home, Map, GPX, SOS, Apps, Settings and Exit. On phones **Map** and **Apps** are missing from the bar: the button with the two arrows on the map opens the whole map, **Home** leads back. The fuel page of a phone shows a little less.
+
+```{figure} ../images/portrait-phone.webp
+:alt: Dashboard in portrait on a phone, with the button for the whole map at the top right
+:width: 40%
+
+On a phone
+```
+
+The whole map has no warnings for coolant and engine; they are on the pages of Home. If you want the map alone in portrait, switch the dashboard off under **Settings › Dashboard**; that also applies in landscape.
+
 ## Apps dashboard
 
-A second dashboard for the stop or the ride to the trail: the map, your favourite apps and one widget – without the speed, fuel and rev panels. Switch it on under **Settings › Dashboard › Apps dashboard**; then “Home” in the button bar switches between the two dashboards.
+A second dashboard for the stop or the ride to the trail: the map, your favourite apps and one widget – without the speed, fuel and rev panels. Switch it on under **Settings › Dashboard › Apps dashboard**; then “Home” in the button bar switches between the two dashboards. In portrait it is one of the [pages of Home](#dashboard-in-portrait).
 
 ```{figure} ../images/apps-dashboard.webp
 :alt: Apps dashboard with map, favourite apps and a widget
@@ -171,16 +206,9 @@ Landscape is the standard. The screen does not turn by itself, so the picture st
 - **Auto:** follows the device, in all four directions.
 - **Turn by 180°:** turns the held orientation upside down, for a device mounted the other way round. Tap it again to turn back.
 
-Some navigation tablets, for example the DMD Nor7, do not let an app turn the screen. Northstar notices this after a few seconds, goes back to **Auto** and says so in the settings. From then on it leaves out **Turn by 180°**, which has no effect there. The rotation setting of the device itself may still turn the screen.
+Some navigation tablets, for example the DMD Nor7, do not let an app turn the screen. Northstar notices this after a few seconds, goes back to **Auto** and says so in the settings. From then on it leaves out **Turn by 180°**, which has no effect there. The rotation setting of the device itself may still turn the screen: switch on auto-rotate on the device, hold it the new way, then switch auto-rotate off again so that it does not turn on the way.
 
-In portrait Northstar shows the map with the button bar below it and without the dashboard panels.
-
-```{figure} ../images/portrait.webp
-:alt: Portrait view
-:width: 50%
-
-Portrait view with the bottom bar
-```
+What the dashboard looks like upright is described under [Dashboard in portrait](#dashboard-in-portrait).
 
 ## SOS
 

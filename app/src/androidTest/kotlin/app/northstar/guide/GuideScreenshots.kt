@@ -2,6 +2,7 @@ package app.northstar.guide
 
 import android.content.Context
 import android.content.Intent
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
@@ -127,7 +128,12 @@ class GuideScreenshots {
         }
         scene("portrait", at = 900.0, prepare = { settings.orientation = ScreenOrientation.PORTRAIT }) {
             settled(); picture("portrait")
+            tap("Home"); pause(1_500); picture("portrait-fuel")
             tap("Settings"); pause(1_000); picture("settings-portrait")
+        }
+        // The same on a phone of 6.3": five buttons, and one on the map for the whole map
+        scene("portrait-phone", at = 900.0, prepare = { shell("wm size 1080x2400"); shell("wm density 420"); settings.orientation = ScreenOrientation.PORTRAIT }) {
+            try { settled(); picture("portrait-phone") } finally { shell("wm size 1280x800"); shell("wm density 213") }
         }
         scene("us-units", at = 700.0, prepare = {
             settings.distanceUnits = DistanceUnits.MILES; settings.temperatureUnits = TemperatureUnits.FAHRENHEIT
@@ -384,6 +390,11 @@ class GuideScreenshots {
     private fun start() {
         context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         screen.waitFor("Settings", 30_000)
+    }
+
+    /** Reads the answer to the end: only then the command is done. */
+    private fun shell(command: String) {
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
     }
 
     private fun activities() = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
