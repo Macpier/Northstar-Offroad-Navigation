@@ -54,7 +54,7 @@ Accent color, look and display options
 - **Speed card:** large speed display at the top left of the map. It shows on the map; the dashboard has its own speed panel.
 - **Elevation:** elevation profile of the track ahead, on the map while you follow a track.
 - **Track overview:** small map with the whole track at the bottom left. It steps aside where the other cards leave no room for it.
-- **Auto-zoom:** zooms in when you ride slowly and out when you ride fast. Your own zoom steps are kept as an offset.
+- **Auto-zoom:** shows more of the way ahead the faster you ride. Below 30 km/h (19 mph) the map is as close as while standing, then it gets wider in three steps, at 30, 55 and 75 km/h (19, 34 and 47 mph). It glides from one step to the next and waits a few seconds, so that braking for a bend changes nothing. Your own zoom steps are kept as an offset.
 - **High contrast:** stronger colors for bright sunlight.
 - **Map POIs:** shows the POIs of the map itself (fuel, food, lodging …). The gear opens the [choice of categories](#map-poi-categories).
 - **US public lands** and **UK byways:** see [](overlays.md).
@@ -110,7 +110,7 @@ GPS options, tank size and consumption
 ```
 
 - **GPS in the status bar:** shows signal and accuracy in the status bar.
-- **Compass when standing:** keeps “track up” while you are stopped. The device needs a compass.
+- **Compass when standing:** turns the map before you ride off, as long as there is no riding direction yet. Once you have ridden, the map keeps its direction at every stop, because metal and magnets near the device can mislead a compass. The device needs a compass.
 - **Tank size and Consumption:** the basis for fuel left and range on the dashboard. Enter the values of your motorcycle.
 - **Reset:** sets the distance since the last fill-up to zero.
 

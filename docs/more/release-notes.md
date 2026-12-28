@@ -29,8 +29,14 @@ Older notes describe the app as it was then: buttons and pages may have moved si
 - Two more buttons beside fuel station, café and hotel. Motorcycle dealers come first, up to 30 km (19 mi) away. The maps contain only dealers, so a workshop that sells no vehicles can't be found
 - The search now finds many cafés it missed before
 
+**New: Following ends by itself**
+
+- When you have ridden a track and passed its last point, following stops. If the file has another stage, "Next: ..." offers it for five minutes
+
 **Improved**
 
+- The map keeps still while you stand. The compass only turns it before you ride off, and no longer at every stop
+- Auto-zoom: below 30 km/h (19 mph) as close as standing, one step wider up to 55 km/h (34 mph) and another one up to 75 km/h (47 mph). The map glides between the steps instead of jumping
 - "Reverse" on the followed track asks first, and so does "Stop following" on the GPX page. The banner "Wrong direction" still acts at once
 - The names are clearer: "Fuel on track" is the next station along your track, "Fuel nearby" the nearest one around you as a straight line
 - Long names of fuel stations get two lines, long names of destinations up to three

@@ -14,6 +14,10 @@ Following a track
 
 To ride the followed track the other way round or to end it, tap the track on the map or “Following” on the GPX page. Both ask first, so that a touch by mistake changes nothing: **Reverse now** or **Keep direction**, **Stop now** or **Keep following**. If you ride against the track, a banner offers **Reverse track**; that one acts at once.
 
+### At the end of the track
+
+Following ends by itself when you have ridden the track and passed its last point, or parked close to it. Northstar shows “Track finished” with the name of the track. If the GPX file has another stage, the banner **Next: …** offers it with the button **Follow** for five minutes; the cross closes it. Loops and tracks that end near their start only count as ridden after half their length.
+
 ### What is left, paved and unpaved
 
 The card also shows how much **unpaved** and **paved** riding is still ahead, so you can see at a glance whether there is much off-road left when you are getting tired. On the dashboard the same figures are in a card at the top left of the map.
