@@ -108,8 +108,9 @@ class RideDeviceTest {
         ride { go(40.0, 1_000, untilM = stages[0].lengthMeters); stand(3) }
         pause(5_000)
         assertEquals("ended too early", KEY_1, repo.activeKey)
-        screen.waitFor("Next: Stage 2", 90_000)
-        screen.waitUntil("the end of following") { repo.activeKey == null }
+        // Offered already on the last 300 m, half a minute before the end
+        screen.waitUntil("the end of following", 120_000) { repo.activeKey == null }
+        screen.waitFor("Next: Stage 2")
         screen.press("Follow")
         screen.waitUntil("the next stage") { repo.activeKey == KEY_2 }
         assertTrue(!screen.shows("Next: Stage 2"))
