@@ -197,6 +197,11 @@ Hindernis des gefolgten Tracks (F/G/B ab Zoom 13 → `screen/ObstacleDialog.kt`,
 Karten-POI (gezeichnetes Symbol aus `map/SymbolLayer.kt`, was es ist: core `SpotLookup.placeAt`), Track (core `overlay/TrackTap.kt`), sonst Dock. Start-Dialog: Richtung (Forward/Reverse) und Einstieg (From the start/From here). Am Track (< 150 m) ist "From here" vorgewählt; das Routing wird dort nur blass, damit das Fenster nicht springt. Auto-Zoom
 behält eigene Zoomschritte als Offset (`MapCamera.zoomOffset`). Vor neuen Funktionen prüfen, ob es sie schon gibt.
 
+Ruhige Karte: Im Stand bleiben Position und Richtung stehen (core `nav/Standstill.kt`), der Kompass dreht die Karte nur, solange es noch keine
+Fahrtrichtung gibt. Auto-Zoom-Stufen in core `nav/AutoZoom.kt` (unter 30 km/h wie im Stand, dann 55 und 75), der Übergang läuft in
+`map/NorthstarMap.update` stufenlos (core `nav/ZoomGlide.kt`; nur dabei ist Mapsforges `FRACTIONAL_ZOOM` an). Track zu Ende gefahren: Folgen endet
+von selbst (core `nav/TrackFinish.kt`, `screen/TrackFinishSync.kt`), die nächste Etappe derselben Datei bleibt 5 Minuten als Angebot stehen.
+
 Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur Karte, keine Knopfleiste. Der Dock (Tipp auf die Karte) ist der
 einzige Weg zurück und hat dort zusätzlich "Back to dashboard" (schaltet die Einstellung wieder ein, nur wo das Dashboard Platz hat)
 und "Settings"; er erscheint von selbst, sobald das Menü geschlossen ist.

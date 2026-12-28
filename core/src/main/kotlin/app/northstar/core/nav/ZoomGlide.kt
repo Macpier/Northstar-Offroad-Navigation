@@ -17,7 +17,7 @@ class ZoomGlide {
         from = fromZoom
         target = to
         startNs = nowNs
-        durationNs = (FIRST_LEVEL_MS + (kotlin.math.abs(to - fromZoom) - 1).coerceAtLeast(0.0) * MORE_LEVELS_MS) * 1_000_000.0
+        durationNs = (FIRST_LEVEL_MS + (kotlin.math.abs(to - fromZoom) - 1).coerceIn(0.0, 3.0) * MORE_LEVELS_MS) * 1_000_000.0
     }
 
     fun stop() { target = null }

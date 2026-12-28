@@ -178,12 +178,13 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
 
         followedPose = pose; followedTrackUp = trackUp
         val z = glide.at(now)
-        if (z == null) { position.setCenter(centerFor(pose, trackUp, position.zoomLevel.toDouble())); return }
+        if (z == null) { showGlide(null); position.setCenter(centerFor(pose, trackUp, position.zoomLevel.toDouble())); return }
         // Center and zoom in one step, or the position would leave its place on the screen on the way
         Parameters.FRACTIONAL_ZOOM = true
         showGlide(z)
         position.setMapPosition(MapPosition(centerFor(pose, trackUp, z), z, position.rotation), false)
-        if (!zooming) { Parameters.FRACTIONAL_ZOOM = false; showGlide(null) }
+        // Arrived. The sizes stay until the next frame: a picture of the level before may still be under way
+        if (!zooming) Parameters.FRACTIONAL_ZOOM = false
     }
 
     /**
@@ -200,11 +201,11 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
 
     /** The rider takes over (touch, zoom button, "show on the map"): on to the nearest whole level. */
     fun endGlide() {
+        showGlide(null)
         if (!zooming) return
         val z = view.model.mapViewPosition.zoom
         glide.stop()
         Parameters.FRACTIONAL_ZOOM = false
-        showGlide(null)
         view.model.mapViewPosition.setZoomLevel(z.roundToInt().toByte(), true)
     }
 
@@ -227,8 +228,8 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
         if (following) recenter()
     }
 
-    /** Puts the followed position back in its place, also without a new fix (standing, GPS lost). */
-    fun recenter() { followedPose?.let { update(it, true, followedTrackUp, null) } }
+    /** Puts the followed position back in its place, also without a new fix (standing, GPS lost). While the map glides every frame does. */
+    fun recenter() { if (!zooming) followedPose?.let { update(it, true, followedTrackUp, null) } }
 
     /** Pin at the chosen destination (search result); null removes it. */
     fun setDestination(p: app.northstar.core.search.NamedPlace?) = destinationLayer.set(p)

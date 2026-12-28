@@ -188,7 +188,9 @@ internal fun MapCameraEffects(camera: MapCamera, map: NorthstarMap, settings: Se
             if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
                 downX = ev.x; downY = ev.y
                 // The gestures work in whole zoom levels; this step is not the rider's own
-                if (map.zooming) { map.endGlide(); camera.knownZoom = map.zoomLevel }
+                val gliding = map.zooming
+                map.endGlide()
+                if (gliding) camera.knownZoom = map.zoomLevel
             }
             if (ev.actionMasked == MotionEvent.ACTION_MOVE && (ev.pointerCount > 1 || hypot(ev.x - downX, ev.y - downY) > slop)) camera.follow = false
             if (ev.actionMasked == MotionEvent.ACTION_MOVE || ev.actionMasked == MotionEvent.ACTION_UP) {
