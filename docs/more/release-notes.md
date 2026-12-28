@@ -48,6 +48,8 @@ Older notes describe the app as it was then: buttons and pages may have moved si
 **Fixes**
 
 - A fuel station without a name on the track no longer reads "none"
+- With a large system font on a phone, buttons in the settings move to a second row and the lines about the rest of the track get smaller, instead of being cut off
+- After a new installation the map no longer stays zoomed far out once the first map is loaded
 - The route now also starts when the download of its routing files ends while the route is still being computed
 - "Offline" and "Online" have room for their text in the narrow card on the dashboard. With a long destination name you may have to scroll the card to reach "Online"
 
