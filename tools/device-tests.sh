@@ -46,6 +46,9 @@ fresh; allow; run SettingsBackupDeviceTest
 fresh; allow; run OfflineRoutingDeviceTest
 fresh; allow; run OrientationDeviceTest
 fresh; allow; run RemoteFrameDeviceTest
+for t in zoomGlidesWithTheSpeed touchDuringTheGlide mapStaysStillWhileStandingInABend followingEndsBehindTheLastPoint; do
+  fresh; allow; run RideDeviceTest#$t
+done
 fresh; allow; run RestartDeviceTest#before
 adb shell am force-stop $APP
 run RestartDeviceTest#after
