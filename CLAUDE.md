@@ -41,7 +41,8 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
   `app/src/androidTest/…/guide/GuideScreenshots.kt` (finden Knöpfe über ihren Text: umbenannte Knöpfe dort nachziehen), Demo-Tracks =
   öffentliche Byways in `androidTest/assets/guide/tracks.txt`. Von Hand sind nur `docs/images/fixed/` (US-Karten, Remote-Schaubild aus `tools/screenshots/remote-dashboard.html`) und
   das Video der Startseite (`docs/_static/features.mp4` mit `features-poster.jpg`, Version steht in der Bildunterschrift in `docs/index.md`).
-  `docs/screenshots/` gehört zum README.
+  `docs/screenshots/` gehört zum README. Letztes Kapitel = `docs/more/release-notes.md`: pro Version den Release-Text oben einfügen (ohne Quellcode-/SHA-Zeilen,
+  Links ins Handbuch relativ) und "Published" bei der Vorversion nachtragen, falls es fehlt.
 - Nach jeder Änderung an Abhängigkeiten die Checksummen erneuern:
   `gradlew.bat --write-verification-metadata sha256 assembleDebug assembleRelease assembleDebugAndroidTest test lint`
   (sonst schlägt der Build an `gradle/verification-metadata.xml` fehl).
