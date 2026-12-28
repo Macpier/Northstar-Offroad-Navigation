@@ -1,11 +1,11 @@
 package app.northstar.screen
 
 import app.northstar.ui.depth
-import android.app.Activity
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -36,7 +37,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.northstar.location.NavService
 import app.northstar.obd.ObdHub
 import app.northstar.obd.ObdLink
 import app.northstar.settings.Settings
@@ -66,28 +66,27 @@ internal fun DashBar(
     fullMap: Boolean, settings: Settings, homePage: Int?, showRev: Boolean, onHome: () -> Unit, onMap: () -> Unit, onMenuAt: (MenuPage) -> Unit, onSettings: (SettingsSection?) -> Unit, modifier: Modifier,
 ) {
     val context = LocalContext.current
+    val exit = rememberExit()
+    val frame = LocalRemoteFrame.current
     Column(modifier.padding(horizontal = 8.dp).padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val obd by ObdHub.state.collectAsState()
         var sos by remember { mutableStateOf(false) }
         if (sos) SosCard { sos = false }
         if (showRev) RevBar(
             rpm = obd.rpm, maxRpm = settings.maxRpm, link = obd.link.takeIf { settings.obdEnabled } ?: ObdLink.OFF,
-            modifier = Modifier.fillMaxWidth().height(58.dp).clickable(onClickLabel = "OBD2 settings") { onSettings(SettingsSection.OBD) },
+            modifier = Modifier.fillMaxWidth().height(58.dp).notFramed().clickable(onClickLabel = "OBD2 settings") { onSettings(SettingsSection.OBD) },
         )
-        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().weight(1f).focusGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val m = Modifier.weight(1f).fillMaxHeight()
             BarButton(NorthstarIcons.Home, "Home", !fullMap, m, dots = homePage, onClick = onHome)
             BarButton(NorthstarIcons.Map, "Map", fullMap, m, onClick = onMap)
-            BarButton(NorthstarIcons.Route, "GPX", false, m) { onMenuAt(MenuPage.TRACKS) }
+            BarButton(NorthstarIcons.Route, "GPX", false, m.focusRequester(frame.dashboard.start)) { onMenuAt(MenuPage.TRACKS) }
             BarButton(NorthstarIcons.Sos, "SOS", false, m) { sos = true }
             BarButton(NorthstarIcons.Apps, "Apps", false, m) {
                 context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             BarButton(NorthstarIcons.Settings, "Settings", false, m) { onSettings(null) }
-            BarButton(NorthstarIcons.Power, "Exit", false, m) {
-                NavService.stop(context)
-                (context as? Activity)?.finishAndRemoveTask()
-            }
+            BarButton(NorthstarIcons.Power, "Exit", false, m, onClick = exit)
         }
     }
 }

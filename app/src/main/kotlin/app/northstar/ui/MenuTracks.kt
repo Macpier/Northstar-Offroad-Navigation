@@ -1,5 +1,7 @@
 package app.northstar.ui
 
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.RectangleShape
 import app.northstar.core.units
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
@@ -39,7 +41,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.setValue
@@ -241,6 +242,7 @@ private fun TitleWithGear(title: String, extra: (@Composable () -> Unit)? = null
 @Composable
 private fun PoiCard(entry: GpxRepository.Entry, own: Boolean, hidden: Set<String>, actions: TrackActions, open: Boolean, onOpen: () -> Unit) {
     var confirmDelete by remember(entry.file.name) { mutableStateOf(false) }
+    val frame = rememberQuestionFrame(confirmDelete) { confirmDelete = false }
     val wpts = entry.gpx.waypoints
     val shown = wpts.count { PoiVisibility.isShown(hidden, entry.poiKey, it) }
     GpxRow(
@@ -250,7 +252,7 @@ private fun PoiCard(entry: GpxRepository.Entry, own: Boolean, hidden: Set<String
         picture = { PictureBox { Icon(NorthstarIcons.MyLocation, null, Modifier.size(24.dp), tint = if (shown > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) } },
         buttons = {
             if (!own) {
-                FileButtons(entry, actions, rename = true) { confirmDelete = true }
+                FileButtons(entry, actions, frame, rename = true) { confirmDelete = true }
                 VisibilityButton(
                     when (shown) { 0 -> ToggleableState.Off; wpts.size -> ToggleableState.On; else -> ToggleableState.Indeterminate },
                 ) { actions.onPoiVisible(entry, null, shown < wpts.size) }
@@ -258,7 +260,7 @@ private fun PoiCard(entry: GpxRepository.Entry, own: Boolean, hidden: Set<String
             val turn by animateFloatAsState(if (open) 90f else 0f, label = "chevron")
             IconButton(onClick = onOpen) { Icon(NorthstarIcons.Chevron, if (open) "Hide the list" else "List the POIs", Modifier.rotate(turn)) }
         },
-        below = { DeletePartQuestion(confirmDelete, entry, GpxPart.POIS, actions) { confirmDelete = false } },
+        below = { DeletePartQuestion(confirmDelete, frame, entry, GpxPart.POIS, actions) { confirmDelete = false } },
     )
 }
 
@@ -270,6 +272,7 @@ private fun PoiCard(entry: GpxRepository.Entry, own: Boolean, hidden: Set<String
 @Composable
 private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey: String?, query: String, actions: TrackActions) {
     var confirmDelete by remember(entry.file.name) { mutableStateOf(false) }
+    val frame = rememberQuestionFrame(confirmDelete) { confirmDelete = false }
     val tracks = entry.gpx.tracks
     val keys = remember(entry) { tracks.indices.map { entry.trackKey(it) } }
     val multi = tracks.size > 1
@@ -302,7 +305,7 @@ private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey:
         },
         buttons = {
             // Files with several tracks have no ⓘ (with its pencil): they are renamed here
-            FileButtons(entry, actions, rename = multi) { confirmDelete = true }
+            FileButtons(entry, actions, frame, rename = multi) { confirmDelete = true }
             val shown = keys.count { it !in hidden }
             VisibilityButton(
                 when (shown) { 0 -> ToggleableState.Off; keys.size -> ToggleableState.On; else -> ToggleableState.Indeterminate },
@@ -321,7 +324,7 @@ private fun FileCard(entry: GpxRepository.Entry, hidden: Set<String>, activeKey:
             }
         },
         below = {
-            DeletePartQuestion(confirmDelete, entry, GpxPart.TRACKS, actions) { confirmDelete = false }
+            DeletePartQuestion(confirmDelete, frame, entry, GpxPart.TRACKS, actions) { confirmDelete = false }
             if (multi) {
                 AnimatedVisibility(visible = open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                     // Sections indented under the file, a line on the left ties them to it
@@ -465,11 +468,11 @@ private fun FollowButton(isActive: Boolean, actions: TrackActions, onFollow: () 
             DropdownMenu(menu, { menu = false }) {
                 DropdownMenuItem(
                     { Text("Reverse direction", style = MaterialTheme.typography.titleMedium) }, { menu = false; actions.onReverse() },
-                    leadingIcon = { Icon(NorthstarIcons.Swap, null) }, modifier = Modifier.heightIn(min = 56.dp),
+                    leadingIcon = { Icon(NorthstarIcons.Swap, null) }, modifier = Modifier.heightIn(min = 56.dp).framedOnFocus(RectangleShape),
                 )
                 DropdownMenuItem(
                     { Text("Stop following", style = MaterialTheme.typography.titleMedium) }, { menu = false; actions.onFollow(null) },
-                    leadingIcon = { Icon(NorthstarIcons.Stop, null, tint = NorthstarColors.Danger) }, modifier = Modifier.heightIn(min = 56.dp),
+                    leadingIcon = { Icon(NorthstarIcons.Stop, null, tint = NorthstarColors.Danger) }, modifier = Modifier.heightIn(min = 56.dp).framedOnFocus(RectangleShape),
                 )
             }
         }
@@ -483,22 +486,22 @@ private fun FollowButton(isActive: Boolean, actions: TrackActions, onFollow: () 
  * the eye by a gap, so a glove doesn't hit the wrong one.
  */
 @Composable
-private fun FileButtons(entry: GpxRepository.Entry, actions: TrackActions, rename: Boolean, onDelete: () -> Unit) {
+private fun FileButtons(entry: GpxRepository.Entry, actions: TrackActions, frame: QuestionFrame, rename: Boolean, onDelete: () -> Unit) {
     val onRename = actions.onRename?.takeIf { rename }
     var renaming by remember { mutableStateOf(false) }
     if (renaming && onRename != null) RenameDialog(entry.title, { renaming = false }) { onRename(entry, it); renaming = false }
     if (onRename != null) IconButton(onClick = { renaming = true }) { Icon(NorthstarIcons.Edit, "Rename", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-    IconButton(onClick = onDelete) { Icon(NorthstarIcons.Delete, "Delete file", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+    IconButton(onClick = onDelete, modifier = Modifier.focusRequester(frame.asked)) { Icon(NorthstarIcons.Delete, "Delete file", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
     Spacer(Modifier.width(20.dp))
 }
 
 /** Delete this half of the file? If it holds tracks and POIs, the question says that the others stay. */
 @Composable
-private fun DeletePartQuestion(asked: Boolean, entry: GpxRepository.Entry, part: GpxPart, actions: TrackActions, onClose: () -> Unit) {
+private fun DeletePartQuestion(asked: Boolean, frame: QuestionFrame, entry: GpxRepository.Entry, part: GpxPart, actions: TrackActions, onClose: () -> Unit) {
     val question = when {
         part.isAllOf(entry.gpx) -> "Delete “${entry.title}”?"
         part == GpxPart.POIS -> "Delete the POIs of “${entry.title}”? The tracks stay."
         else -> "Delete the tracks of “${entry.title}”? The POIs stay."
     }
-    DeleteQuestion(asked, entry.title, onClose, question) { onClose(); actions.onDelete(entry, part) }
+    DeleteQuestion(asked, frame, entry.title, onClose, question) { onClose(); actions.onDelete(entry, part) }
 }

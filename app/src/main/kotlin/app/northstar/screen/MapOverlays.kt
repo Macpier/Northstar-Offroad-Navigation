@@ -1,7 +1,8 @@
 package app.northstar.screen
 
+import app.northstar.core.HomePage
+import app.northstar.core.UprightLayout
 import app.northstar.core.units
-import app.northstar.download.bringing
 import app.northstar.ui.depth
 import android.content.Context
 import android.content.Intent
@@ -165,7 +166,7 @@ internal fun MapOverlays(
     onPoint: () -> Unit = {},
     /** The point menu is open: no crosshair meanwhile (its pin marks the point). */
     pointOpen: Boolean = false,
-    /** "Nearest fuel" tapped: its info with "Navigate here". */
+    /** "Fuel nearby" tapped: its info with "Navigate here". */
     onFuel: (FuelStation) -> Unit = {},
 ) {
     LaunchedEffect(dock.trigger) { if (dock.trigger == 0L) return@LaunchedEffect; dock.visible = true; delay(CONTROLS_VISIBLE_MS); dock.visible = false }
@@ -173,7 +174,8 @@ internal fun MapOverlays(
     // Dashboard shows the map alone ("Map" in its button bar) instead of map + panels ("Home")
     var fullMap by rememberSaveable { mutableStateOf(false) }
     // Second dashboard: favorite apps and a widget instead of speed, fuel and rev bar ("Home" toggles, screen/AppsDashboard.kt)
-    var appsPage by rememberSaveable { mutableStateOf(false) }
+    // In portrait "Home" goes through all pages below the map (screen/UprightDashboard.kt)
+    var homePage by rememberSaveable { mutableStateOf(HomePage.RIDE) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var choosingTheme by rememberSaveable { mutableStateOf(false) }
     var backToTrack by rememberSaveable { mutableStateOf(false) }
@@ -193,36 +195,47 @@ internal fun MapOverlays(
         if (destination != routeChoiceFor) { routeChoiceFor = destination; routeChoice = destination != null; routeChoiceTouch = System.currentTimeMillis() }
     }
     LaunchedEffect(routeActive) { if (routeActive != null) routeChoice = false }
-    // Stays open while a route is computed or its routing files are loaded, and opens when offline routing failed: there it says why and what to do
+    // Stays open while a route is computed or its routing files are missing (until loaded, or "Not now"), and opens when offline routing failed: there it says why and what to do
     val routeBusy by app.northstar.routing.RouteNavigator.busy.collectAsState()
     val routeTooFar by app.northstar.routing.RouteNavigator.tooFar.collectAsState()
     val routeMissing by app.northstar.routing.RouteNavigator.missingFiles.collectAsState()
     val routeFiles = routeMissing?.takeIf { m -> destination?.let { m.goal.isSame(app.northstar.routing.RouteGoal(it)) } == true }?.names.orEmpty()
+    // "Not now" for these files: also after the screen was built anew, until the rider asks for a route again
+    var filesLater by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(routeTooFar, routeFiles) {
-        if (routeTooFar != null || routeFiles.isNotEmpty()) { routeChoice = true; routeChoiceTouch = System.currentTimeMillis() }
+        if (routeFiles.isEmpty()) filesLater = ""
+        if (routeTooFar != null || routeFiles.isNotEmpty() && routeFiles.joinToString() != filesLater) { routeChoice = true; routeChoiceTouch = System.currentTimeMillis() }
     }
-    val routeFilesLoading = routeFiles.isNotEmpty() && app.northstar.download.DownloadHub.jobs.collectAsState().value
-        .bringing(routeFiles)?.active == true
-    LaunchedEffect(routeChoice, routeChoiceTouch, routeProfile, routeBusy, routeFilesLoading) { if (routeChoice && routeBusy == null && !routeFilesLoading) { delay(ROUTE_CHOICE_VISIBLE_MS); routeChoice = false } }
+    LaunchedEffect(routeChoice, routeChoiceTouch, routeProfile, routeBusy, routeFiles) { if (routeChoice && routeBusy == null && routeFiles.isEmpty()) { delay(ROUTE_CHOICE_VISIBLE_MS); routeChoice = false } }
     // Riding aid (screen/NearestFuelUi.kt): the nearest fuel station; with a followed track only if nearer than the next one on it
     val nearestFuel = besideTrack(rememberNearestFuel(map, nav, settings.nearestFuel && gps.gpsOk), nav, tracks.activeKey != null)
-    BoxWithConstraints(Modifier.fillMaxSize().background(NorthstarColors.Night)) {
+    // Handlebar remote: on the dashboards the joystick moves a frame over the buttons (screen/RemoteFrame.kt)
+    val frame = LocalRemoteFrame.current
+    BoxWithConstraints(Modifier.fillMaxSize().background(NorthstarColors.Night).frameArea(frame, frame.dashboard)) {
     // Landscape dashboard: map, speed and fuel panels side by side, rev bar and button bar below. Made for 7" tablets:
     // a phone in landscape (~390dp high) has no room for the panels above the bars – it gets the map and the button bar
     val dashFits = maxWidth > maxHeight && maxWidth >= 640.dp && maxHeight >= DASH_MIN_HEIGHT
     val dash = settings.dashboard && dashFits
-    val panels = dash && !fullMap
+    val dashPanels = dash && !fullMap
+    // Portrait: map, a strip with speed, curve and engine, and one page below it; null where the map would get too small
+    val navBottom = navigationBarBottom()
+    val upright = if (settings.dashboard) UprightLayout.of(maxWidth.value, maxHeight.value, navBottom.value, LocalDensity.current.fontScale) else null
+    val uprightPanels = upright != null && !fullMap
+    val panels = dashPanels || uprightPanels
     // "Map" view: the map alone over the whole screen – the rev bar and button bar hide (back via the dock or Back)
     val barShown = dash && !fullMap
-    val apps = appsPage && settings.appsDashboard
+    SideEffect { frame.dashboardShown = panels }
+    val page = homePage.shown(settings.appsDashboard)
+    val apps = page == HomePage.APPS
     // Speed, curve and GPS state are in the riding dashboard's panels; the apps dashboard puts curve and GPS problems back on the map
-    val dataPanels = panels && !apps
-    androidx.activity.compose.BackHandler(enabled = dash && fullMap) { fullMap = false }
-    // Back on the apps dashboard: to the riding dashboard
-    androidx.activity.compose.BackHandler(enabled = dash && !fullMap && apps) { appsPage = false }
-    // Portrait (or too small) has no dashboard and so no Back to it: leaving the "Map" view there means turning
-    // the device back to landscape lands on the dashboard again instead of a map with no way back
-    LaunchedEffect(dash) { if (!dash) fullMap = false }
+    val dataPanels = uprightPanels || dashPanels && !apps
+    androidx.activity.compose.BackHandler(enabled = (dash || upright != null) && fullMap) { fullMap = false }
+    // Back on another page: to the riding dashboard
+    androidx.activity.compose.BackHandler(enabled = dashPanels && apps || uprightPanels && page != HomePage.RIDE) { homePage = HomePage.RIDE }
+    // Too small for a dashboard (or turned off) means no Back to it: leaving the "Map" view there means turning
+    // the device lands on the dashboard again instead of a map with no way back
+    val anyDash = dash || upright != null
+    LaunchedEffect(anyDash) { if (!anyDash) fullMap = false }
     LaunchedEffect(fullMap) { if (fullMap) dock.show() }
     // The dashboard's buttons as the main screen's bottom row (screen/PortraitBar.kt): always in portrait, and on a
     // phone in landscape when the dashboard is on (there is no room for the panels)
@@ -231,16 +244,16 @@ internal fun MapOverlays(
     // soon as the menu is closed and carries "Back to dashboard" (where it fits) and "Settings"
     val mapOnly = !dash && !portraitBar
     LaunchedEffect(mapOnly) { if (mapOnly) { snapshotFlow { camera.menuOpen }.first { !it }; dock.show() } }
-    val portraitBarHeight = portraitBarHeight()
+    val portraitBarHeight = upright?.bar?.dp ?: portraitBarHeight()
     val barHeight = if (apps) DASH_BUTTONS_HEIGHT else DASH_BAR_HEIGHT
-    val upperHeight = maxHeight - if (barShown) barHeight else if (portraitBar) portraitBarHeight else 0.dp
-    val mapWidth = if (panels) maxWidth * 0.40f else maxWidth
+    val upperHeight = if (uprightPanels) (upright.map + UprightLayout.GAP).dp else maxHeight - if (barShown) barHeight else if (portraitBar) portraitBarHeight else 0.dp
+    val mapWidth = if (dashPanels) maxWidth * 0.40f else maxWidth
     val gap = if (panels) 8.dp else 0.dp
     val topGap = if (panels && statusShown) 3.dp else gap
     // The map draws beyond its bounds (oversized buffer so a rotated map fills the corners): clip it
     BoxWithConstraints(
         modifier = Modifier.width(mapWidth).height(upperHeight)
-            .then(if (dash) Modifier.padding(start = gap, top = topGap, bottom = gap).clip(RoundedCornerShape(if (panels) 16.dp else 0.dp)) else Modifier)
+            .then(if (uprightPanels) Modifier.padding(start = gap, top = topGap, end = gap).clip(RoundedCornerShape(16.dp)) else if (dash) Modifier.padding(start = gap, top = topGap, bottom = gap).clip(RoundedCornerShape(if (panels) 16.dp else 0.dp)) else Modifier)
             // The portrait bar sits on the system navigation bar: the map's dock and cards need no room for it
             .then(if (portraitBar) Modifier.clipToBounds().consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
     ) {
@@ -266,12 +279,13 @@ internal fun MapOverlays(
             Box(Modifier.fillMaxSize().border(6.dp, Color(0xE6D50000), RoundedCornerShape(if (panels) 16.dp else 0.dp)))
         }
         // Map moved away from the position: crosshair in the middle, a tap opens the point menu (navigate, save as POI)
-        if (!camera.follow && !pointOpen) MapCrosshair(Modifier.align(Alignment.Center), onPoint)
+        // On the dashboards the remote's frame passes it by (cards and dock can cover it): there A without a frame opens the menu
+        if (!camera.follow && !pointOpen) MapCrosshair(Modifier.align(Alignment.Center).then(if (panels) Modifier.notFramed() else Modifier), onPoint)
 
         val edge = 8.dp
-        val cardWidth = if (maxWidth < 400.dp) 156.dp else 180.dp
+        val cardWidth = if (maxWidth < 400.dp && !uprightPanels) 156.dp else 180.dp
         // The cards with names and figures (right) get wider with a large system font, or both are cut (the Nor7 runs at 1.3)
-        val textCardWidth = if (maxWidth < 600.dp) cardWidth else cardWidth * LocalDensity.current.fontScale.coerceIn(1f, 1.2f)
+        val textCardWidth = if (maxWidth < UprightLayout.WIDE_FROM.dp) cardWidth else cardWidth * LocalDensity.current.fontScale.coerceIn(1f, 1.2f)
         // The dock only pushes the bottom cards up where it covers them (narrow screens)
         val dockWidth = minOf(DOCK_MAX_WIDTH, maxWidth - DOCK_MARGIN * 2)
         val density = LocalDensity.current
@@ -297,14 +311,14 @@ internal fun MapOverlays(
 
         // Dashboard: what is left of the followed track by surface (the full map has it in its card on the right), where
         // the other cards leave room for it – with the bar, else without
-        val ahead = if (panels && settings.aheadCard) trackAhead(nav, tracks) else null
+        val ahead = if (panels && settings.aheadCard && !(uprightPanels && page == HomePage.RIDE)) trackAhead(nav, tracks) else null
         LeftCards(
             Modifier.align(Alignment.TopStart).safeDrawingPadding().fillMaxHeight().width(cardWidth + edge)
                 .padding(start = edge, top = edge, bottom = edge + sideLift),
             optional = if (ahead == null) emptyList() else listOf(false, true).map { low -> { TrackAheadCard(ahead, aheadLines(settings, low), Modifier.fillMaxWidth()) } },
             top = {
             // Top: speed (optional) – GPS problems are always shown; below it the next curve
-            if ((!panels && settings.showSpeed) || (!dataPanels && !gps.gpsOk)) SpeedCard(nav, gps)
+            if ((!panels && settings.showSpeed) || ((!dataPanels || uprightPanels) && !gps.gpsOk)) SpeedCard(nav, gps)
             // Navigation to the destination: next turn, then destination with Navigate offline/online (screen/RouteUi.kt)
             RouteTurnCard(nav, tracks, Modifier.fillMaxWidth())
             destination?.let { d ->
@@ -312,7 +326,7 @@ internal fun MapOverlays(
                     camera.showPlace(d.lat, d.lon)
                     routeChoice = true; routeChoiceTouch = System.currentTimeMillis()
                 }, modifier = Modifier.fillMaxWidth())
-                if (routeChoice) RoutePanel(d, onOpenModule, Modifier.fillMaxWidth())
+                if (routeChoice) RoutePanel(d, onOpenModule, onLater = { filesLater = routeFiles.joinToString(); routeChoice = false; app.northstar.routing.RouteNavigator.forgetWaiting() }, Modifier.fillMaxWidth())
             }
             if (gps.gpsOk && !dataPanels) nav?.nextCurve?.takeIf { it.distanceM <= 1500 }?.let { CurveCard(it, Modifier.fillMaxWidth()) }
 
@@ -348,7 +362,7 @@ internal fun MapOverlays(
                 )
             }
             nearestFuel?.let { f ->
-                NearestFuelCard(f, { -camera.rotation.floatValue }, Modifier.width(textCardWidth), direct = onTrack != null) { onFuel(f.station) }
+                NearestFuelCard(f, { -camera.rotation.floatValue }, Modifier.width(textCardWidth), named = onTrack != null) { onFuel(f.station) }
             }
         }
 
@@ -358,8 +372,9 @@ internal fun MapOverlays(
             onBack = dockBack, onSettings = dockSettings, moduleButtons = moduleButtons,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
-        // Dashboard: gear on the map opens the map settings
-        if (panels) MapGear(Modifier.align(Alignment.TopEnd).padding(end = edge, top = edge)) { onSettingsAt(app.northstar.ui.SettingsSection.MAP) }
+        // Dashboard: gear on the map opens the map settings; a phone in portrait has the way to the whole map there
+        if (uprightPanels && upright.narrow) WholeMapButton(Modifier.align(Alignment.TopEnd).padding(end = edge, top = edge)) { fullMap = true }
+        else if (panels) MapGear(Modifier.align(Alignment.TopEnd).padding(end = edge, top = edge).notFramed()) { onSettingsAt(app.northstar.ui.SettingsSection.MAP) }
 
         Column(
             modifier = Modifier.align(Alignment.BottomCenter).onSizeChanged { bottomHeightPx = it.height }.safeDrawingPadding()
@@ -384,6 +399,9 @@ internal fun MapOverlays(
             if (nav?.nearEnd == true && next != null) {
                 Banner("Next: ${next.second.name}", "Follow", color = Color(0xF02E7D32)) { onFollow(next.first, tracks.activeReversed) }
             }
+            tracks.stageAfter?.let { s ->
+                Banner("Next: ${s.name}", "Follow", color = Color(0xF02E7D32), onClose = { tracks.stageAfter = null }) { onFollow(s.key, s.reversed) }
+            }
             // Modules' panels (group ride: alerts from other riders, quick messages)
             val enabledModules by app.northstar.modules.Modules.enabled.collectAsState()
             for (m in enabledModules) androidx.compose.runtime.key(m.id) { m.MapPanel(app.northstar.modules.Modules.host) }
@@ -397,10 +415,14 @@ internal fun MapOverlays(
             }
         }
     }
-    if (panels && apps) AppsPanels(
+    if (uprightPanels) UprightPanels(
+        UprightData(nav, gps.gpsOk, tracks, settings, nearestFuel, { -camera.rotation.floatValue }, onSettingsAt, onFuel, backToTrackAction(tracks, settings) { backToTrack = true }),
+        page, upright, Modifier.align(Alignment.BottomCenter).padding(start = 8.dp, end = 8.dp, bottom = portraitBarHeight).fillMaxWidth(),
+    )
+    if (dashPanels && apps) AppsPanels(
         Modifier.align(Alignment.TopEnd).width(maxWidth - mapWidth).height(upperHeight).padding(start = gap, top = topGap, end = gap, bottom = gap),
     )
-    if (panels && !apps) DashPanels(
+    if (dashPanels && !apps) DashPanels(
         nav, gps, tracks, settings.coolantWarnC, { -camera.rotation.floatValue }, onSettingsAt,
         Modifier.align(Alignment.TopEnd).width(maxWidth - mapWidth).height(upperHeight).padding(start = gap, top = topGap, end = gap, bottom = gap),
         onBackToTrack = backToTrackAction(tracks, settings) { backToTrack = true },
@@ -409,11 +431,16 @@ internal fun MapOverlays(
     if (searching) SearchDialog(map, camera, nav?.fix?.let { org.mapsforge.core.model.LatLong(it.lat, it.lon) }) { searching = false }
     if (choosingTheme) ThemeDialog(settings, onReload) { choosingTheme = false }
     if (backToTrack) BackToTrackDialog(tracks, onOpenModule) { backToTrack = false }
-    if (portraitBar) PortraitBar(onMenuAt, onSettingsAt, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
+    val pages = HomePage.pages(settings.appsDashboard, upright != null)
+    // Home: from the "Map" view back to the page shown last, on a page to the next one
+    val onHome = { if (fullMap) fullMap = false else homePage = page.next(settings.appsDashboard, upright != null) }
+    if (portraitBar) PortraitBar(
+        onMenuAt, onSettingsAt, Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+        upright?.let { BarPages(pages.indexOf(page), pages.size, fullMap, it.narrow, onHome) { fullMap = true } },
+    )
     if (barShown) DashBar(
         fullMap, settings, if (settings.appsDashboard) (if (apps) 1 else 0) else null, !apps,
-        // Home: from the "Map" view back to the dashboard shown last, on a dashboard to the other one
-        { if (fullMap) fullMap = false else if (settings.appsDashboard) appsPage = !appsPage }, { fullMap = true }, onMenuAt, onSettingsAt,
+        onHome, { fullMap = true }, onMenuAt, onSettingsAt,
         Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(barHeight),
     )
     }

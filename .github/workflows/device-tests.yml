@@ -4,6 +4,13 @@ name: Device tests
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: Only this test, e.g. RemoteFrameDeviceTest#portrait (empty = all)
+        default: ""
+      times:
+        description: How often to run it
+        default: "1"
   pull_request:
     types: [labeled]
 
@@ -48,7 +55,21 @@ jobs:
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$ADB" shell settings put global $s 0; done
       - name: Device tests
         timeout-minutes: 18
-        run: tools/device-tests.sh
+        env:
+          ONLY: ${{ inputs.only }}
+          TIMES: ${{ inputs.times || '1' }}
+        run: tools/device-tests.sh "$ONLY" "$TIMES"
+      - name: Pictures of missing frames
+        if: failure()
+        timeout-minutes: 1
+        run: timeout 40 "$ANDROID_HOME/platform-tools/adb" pull /sdcard/Download/no-frame "$RUNNER_TEMP/no-frame" || true
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: no-frame
+          path: ${{ runner.temp }}/no-frame
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Log
         if: failure()
         timeout-minutes: 1

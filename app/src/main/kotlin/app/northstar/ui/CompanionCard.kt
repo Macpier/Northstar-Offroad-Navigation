@@ -1,5 +1,6 @@
 package app.northstar.ui
 
+import androidx.compose.ui.focus.focusRequester
 import android.os.StatFs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -134,8 +134,9 @@ internal fun CompanionSection(maps: List<MapStorage.MapEntry>, c: CompanionUi, d
                     Text("${plural(usage.unused.size, "file")} · ${mb(usage.unused.values.sum())}", style = MaterialTheme.typography.bodySmall, color = note)
                 }
                 var confirm by remember { mutableStateOf(false) }
-                if (confirm) DangerButton("Delete") { confirm = false; c.onDelete(usage.unused.keys) }
-                else IconButton(onClick = { confirm = true }) { Icon(NorthstarIcons.Delete, "Delete routing files", tint = note) }
+                val frame = rememberQuestionFrame(confirm) { confirm = false }
+                if (confirm) DangerButton("Delete", Modifier.focusRequester(frame.no)) { confirm = false; c.onDelete(usage.unused.keys) }
+                else IconButton(onClick = { confirm = true }, modifier = Modifier.focusRequester(frame.asked)) { Icon(NorthstarIcons.Delete, "Delete routing files", tint = note) }
             }
         }
     }

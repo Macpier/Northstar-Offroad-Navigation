@@ -47,7 +47,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 
-// "Nearest fuel station" (riding aid): on the map as a card and on the dashboard in the fuel panel. With a followed track
+// "Fuel nearby" (riding aid): on the map as a card and on the dashboard in the fuel panel. With a followed track
 // the next station along it comes first (NavState.nextFuel), and this one only shows as well where it is clearly nearer.
 
 /** The nearest station from the installed maps while [on]; null = none within reach, not read yet or no position. */
@@ -87,20 +87,20 @@ internal fun fuelColor(level: FuelLevel?): Color = when (level) {
 
 /**
  * On the map at the top right, below the card of a followed track: arrow, straight distance (green/amber/red = range) and name.
- * [direct]: says that it is the straight distance, as the card above has the one along the track.
+ * [named]: says "fuel nearby", as the card above has the station on the track.
  */
 @Composable
-internal fun NearestFuelCard(fuel: NearestFuel, screenUpDeg: () -> Float, modifier: Modifier, direct: Boolean = false, onClick: () -> Unit) {
+internal fun NearestFuelCard(fuel: NearestFuel, screenUpDeg: () -> Float, modifier: Modifier, named: Boolean = false, onClick: () -> Unit) {
     val trip by FuelTrip.state.collectAsState()
     Column(
-        modifier.mapCard().clickable(role = Role.Button, onClickLabel = "Nearest fuel station", onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier.mapCard().clickable(role = Role.Button, onClickLabel = "Fuel nearby", onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.End,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             DirectionArrow({ (fuel.bearingDeg - screenUpDeg()).toFloat() }, Color.White, Modifier.size(28.dp))
             Text(units.shortDistance(fuel.distanceM), color = fuelColor(fuel.level(trip.gauge.rangeKm)), fontSize = 26.sp, style = MapNumber, maxLines = 1)
         }
-        if (direct) Text("nearest, direct", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, maxLines = 1)
+        if (named) Text("fuel nearby", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, maxLines = 1)
         Text("⛽ ${fuel.station.name ?: "Fuel station"}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 17.sp, textAlign = TextAlign.End, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }

@@ -10,11 +10,13 @@ import android.util.Log
 import app.northstar.core.angleDiff
 import app.northstar.core.nav.DisplayPose
 import app.northstar.core.nav.LookAhead
+import app.northstar.core.nav.ZoomGlide
 import app.northstar.core.search.MapPoiCategory
 import org.mapsforge.core.model.BoundingBox
 import org.mapsforge.core.model.LatLong
 import org.mapsforge.core.model.MapPosition
 import org.mapsforge.core.model.Rotation
+import org.mapsforge.core.util.Parameters
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.layer.hills.DemFolder
 import org.mapsforge.map.android.input.TouchGestureHandler
@@ -29,9 +31,15 @@ import org.mapsforge.map.model.DisplayModel
 import org.mapsforge.map.rendertheme.XmlRenderTheme
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 private const val AREA_MARGIN_DP = 24
+
+/** Factor for lines and symbols that keep their size while the map drawn at [level] is shown enlarged to zoom [shown]. */
+internal fun glideScale(level: Byte, shown: Double?): Float =
+    if (shown == null) 1f else 2.0.pow(level - shown).toFloat().coerceIn(0.5f, 1f)
 
 /** Appearance options that need a map reload when changed. */
 data class MapLook(
@@ -48,6 +56,9 @@ data class MapLook(
  * night/high-contrast color filters.
  */
 class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRenderTheme, look: MapLook) {
+    /** Without a map the view stays at its smallest zoom: nothing to remember for the first start with one. */
+    val hasMaps = stores.isNotEmpty()
+
 
     init {
         // Read by Mapsforge when it draws the theme's symbols, so set before the theme is loaded. The themes draw POIs
@@ -57,6 +68,7 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
 
     val view: MapView = MapView(context).apply {
         isClickable = true
+        isFocusable = false // clickable makes it so; the frame of a remote would vanish on the map
         mapScaleBar.isVisible = true
         // One scale in the chosen units (the default shows metric and imperial together)
         (mapScaleBar as? DefaultMapScaleBar)?.scaleBarMode = DefaultMapScaleBar.ScaleBarMode.SINGLE
@@ -153,10 +165,12 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
      */
     fun update(pose: DisplayPose, follow: Boolean, trackUp: Boolean, zoom: Int?) {
         positionLayer.update(pose.lat, pose.lon, pose.headingDeg)
-        if (!follow) return
+        if (!follow) { endGlide(); return }
 
         val position = view.model.mapViewPosition
-        zoom?.let { if (it != position.zoomLevel.toInt() && !position.animationInProgress()) position.setZoomLevel(it.toByte(), true) }
+        val now = System.nanoTime()
+        val wanted = zoom?.coerceIn(position.zoomLevelMin.toInt(), position.zoomLevelMax.toInt())
+        if (wanted != null && wanted != targetZoom && !position.animationInProgress()) glide.start(position.zoom, wanted, now)
 
         val heading = pose.headingDeg
         val rotationDeg = if (trackUp && heading != null) -heading else 0.0
@@ -166,11 +180,40 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
         }
 
         followedPose = pose; followedTrackUp = trackUp
-        position.setCenter(centerFor(pose, trackUp, position.zoomLevel))
+        val z = glide.at(now)
+        if (z == null) { showGlide(null); position.setCenter(centerFor(pose, trackUp, position.zoomLevel.toDouble())); return }
+        // Center and zoom in one step, or the position would leave its place on the screen on the way
+        Parameters.FRACTIONAL_ZOOM = true
+        showGlide(z)
+        position.setMapPosition(MapPosition(centerFor(pose, trackUp, z), z, position.rotation), false)
+        // Arrived. The sizes stay until the next frame: a picture of the level before may still be under way
+        if (!zooming) Parameters.FRACTIONAL_ZOOM = false
+    }
+
+    /**
+     * Auto-zoom glides through the sizes between two levels. Mapsforge's own zoom animation shows the old picture scaled
+     * until it ends: zooming out leaves empty edges, and the position jumps. With fractional zoom it goes on drawing. It is
+     * on only during the glide – at rest the map always is at a whole level, where it is sharp, and touch works in levels.
+     */
+    private val glide = ZoomGlide()
+    val zooming: Boolean get() = glide.target != null
+    /** Zoom level the map has or is on its way to. */
+    val targetZoom: Int get() = glide.target ?: zoomLevel
+
+    private fun showGlide(z: Double?) { positionLayer.gliding = z; tracks.gliding = z }
+
+    /** The rider takes over (touch, zoom button, "show on the map"): on to the nearest whole level. */
+    fun endGlide() {
+        showGlide(null)
+        if (!zooming) return
+        val z = view.model.mapViewPosition.zoom
+        glide.stop()
+        Parameters.FRACTIONAL_ZOOM = false
+        view.model.mapViewPosition.setZoomLevel(z.roundToInt().toByte(), true)
     }
 
     /** Map center for the followed position: [LookAhead] says where on the screen the position sits. */
-    private fun centerFor(pose: DisplayPose, trackUp: Boolean, zoom: Byte): LatLong {
+    private fun centerFor(pose: DisplayPose, trackUp: Boolean, zoom: Double): LatLong {
         val heading = pose.headingDeg.takeIf { trackUp }
         val h = view.height
         val lookAhead = LookAhead.fraction(heading != null, h, coveredBottomPx, (POSITION_ROOM_DP * view.resources.displayMetrics.density).toInt())
@@ -188,8 +231,8 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
         if (following) recenter()
     }
 
-    /** Puts the followed position back in its place, also without a new fix (standing, GPS lost). */
-    fun recenter() { followedPose?.let { update(it, true, followedTrackUp, null) } }
+    /** Puts the followed position back in its place, also without a new fix (standing, GPS lost). While the map glides every frame does. */
+    fun recenter() { if (!zooming) followedPose?.let { update(it, true, followedTrackUp, null) } }
 
     /** Pin at the chosen destination (search result); null removes it. */
     fun setDestination(p: app.northstar.core.search.NamedPlace?) = destinationLayer.set(p)
@@ -207,6 +250,7 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
     val currentRotation: Float get() = view.mapRotation.degrees
 
     fun centerOn(lat: Double, lon: Double, zoom: Int? = null) {
+        endGlide()
         view.setCenter(LatLong(lat, lon))
         zoom?.let { view.setZoomLevel(it.toByte()) }
     }
@@ -217,6 +261,7 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
     /** Shows the whole area (e.g. a track); [bottomDp] stay free at the lower edge for a button. */
     fun zoomTo(minLat: Double, minLon: Double, maxLat: Double, maxLon: Double, bottomDp: Int = 0) {
         val dim = view.dimension ?: return
+        endGlide()
         val density = view.resources.displayMetrics.density
         val p = fitArea(
             BoundingBox(minLat, minLon, maxLat, maxLon), dim.width, dim.height,
@@ -226,7 +271,7 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
         view.setZoomLevel(p.zoomLevel)
     }
 
-    fun setZoom(level: Int) = view.setZoomLevel(level.toByte())
+    fun setZoom(level: Int) { endGlide(); view.setZoomLevel(level.toByte()) }
 
     /**
      * Moves the view towards a screen direction (dx/dy −1..1, y down) by [fraction] of the screen –
@@ -246,10 +291,12 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
      */
     fun zoomBy(step: Int, following: Boolean) {
         val position = view.model.mapViewPosition
+        val from = targetZoom
+        endGlide()
         val pose = followedPose.takeIf { following } ?: return position.zoom(step.toByte())
-        val zoom = (position.zoomLevel + step).coerceIn(position.zoomLevelMin.toInt(), position.zoomLevelMax.toInt()).toByte()
+        val zoom = (from + step).coerceIn(position.zoomLevelMin.toInt(), position.zoomLevelMax.toInt()).toByte()
         position.setPivot(LatLong(pose.lat, pose.lon))
-        position.setMapPosition(MapPosition(centerFor(pose, followedTrackUp, zoom), zoom.toDouble(), position.rotation))
+        position.setMapPosition(MapPosition(centerFor(pose, followedTrackUp, zoom.toDouble()), zoom.toDouble(), position.rotation))
     }
 
     /** Height of the map on the screen: the place of the followed position depends on it. */
@@ -272,6 +319,7 @@ class NorthstarMap(context: Context, stores: List<MapDataStore>, theme: XmlRende
 
     /** Map files are closed by the caller (MapStorage.OpenMaps). */
     fun destroy() {
+        if (zooming) Parameters.FRACTIONAL_ZOOM = false
         hills?.interruptAndDestroy()
         overview?.destroy()
         view.destroyAll()

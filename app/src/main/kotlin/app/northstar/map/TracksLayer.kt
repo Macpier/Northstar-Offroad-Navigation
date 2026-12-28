@@ -240,15 +240,30 @@ class TracksLayer(private val density: Float) : Layer() {
     fun setStyle(widthScale: Float, color: Int?, opacity: Float, poiColor: Int, poiScale: Float) {
         trackColor = color
         alpha = (opacity.coerceIn(0.1f, 1f) * 255).toInt()
-        casing.setStrokeWidth(dp(9f * widthScale)); line.setStrokeWidth(dp(5f * widthScale))
-        casingActive.setStrokeWidth(dp(12f * widthScale)); lineActive.setStrokeWidth(dp(8f * widthScale))
-        block.setStrokeWidth(dp(5f * widthScale)); blockActive.setStrokeWidth(dp(8f * widthScale))
-        done.setStrokeWidth(dp(6f * widthScale))
+        this.widthScale = widthScale
         done.setColor(withAlpha(DONE))
         this.poiColor = poiColor
         poiSizePx = dp(22f * poiScale.coerceIn(0.5f, 2.5f)).toInt()
         poiIcons.clear()
         requestRedraw()
+    }
+
+    /** Zoom shown while the map glides between two levels: the lines keep their width. Null at rest. */
+    @Volatile var gliding: Double? = null
+    @Volatile private var widthScale = 1f
+    /** Factors the paints have now: the rider's line width, and [glideScale] of the picture being drawn. */
+    private var width = 1f
+    private var glide = 1f
+
+    private fun setWidths(width: Float, glide: Float) {
+        if (width == this.width && glide == this.glide) return
+        this.width = width; this.glide = glide
+        val f = width * glide
+        casing.setStrokeWidth(dp(9f * f)); line.setStrokeWidth(dp(5f * f))
+        casingActive.setStrokeWidth(dp(12f * f)); lineActive.setStrokeWidth(dp(8f * f))
+        block.setStrokeWidth(dp(5f * f)); blockActive.setStrokeWidth(dp(8f * f))
+        done.setStrokeWidth(dp(6f * f))
+        arrowOutline.setStrokeWidth(dp(5.5f * glide)); arrow.setStrokeWidth(dp(3f * glide))
     }
 
     @Volatile private var trackColor: Int? = null
@@ -319,6 +334,7 @@ class TracksLayer(private val density: Float) : Layer() {
         currentRotation = rotation
         val zoom = zoomLevel.toInt()
         lastZoom = zoom
+        setWidths(widthScale, glideScale(zoomLevel, gliding))
         val size = MercatorProjection.getMapSize(zoomLevel, displayModel.tileSize).toDouble()
         val ox = topLeftPoint.x; val oy = topLeftPoint.y
         val w = canvas.width.toFloat(); val h = canvas.height.toFloat()
@@ -346,7 +362,7 @@ class TracksLayer(private val density: Float) : Layer() {
             canvas.drawPath(path, casing)
             canvas.drawPath(path, line)
             drawSurface(t, idx, 0.0, t.item.track.lengthMeters, block, zoom, canvas, size, ox, oy, w, h)
-            if (zoom >= ARROWS_FROM_ZOOM) drawArrows(canvas, bn, w, h, spacing = dp(110f), s = dp(5.5f))
+            if (zoom >= ARROWS_FROM_ZOOM) drawArrows(canvas, bn, w, h, spacing = dp(110f * glide), s = dp(5.5f * glide))
         }
 
         // Module overlays (e.g. the recorded ride): above the other tracks, below the active one
@@ -473,7 +489,7 @@ class TracksLayer(private val density: Float) : Layer() {
         val to = if (along == null || !rev) track.lengthMeters else along
         drawSurface(t, idx, from, to, blockActive, zoom, canvas, size, ox, oy, w, h)
 
-        if (zoom >= ARROWS_FROM_ZOOM) drawArrows(canvas, aheadN, w, h, spacing = dp(80f), s = dp(7f))
+        if (zoom >= ARROWS_FROM_ZOOM) drawArrows(canvas, aheadN, w, h, spacing = dp(80f * glide), s = dp(7f * glide))
 
         if (zoom >= OBSTACLES_FROM_ZOOM) for (m in obstacles) {
             val x = (m.mx * size - ox).toFloat(); val y = (m.my * size - oy).toFloat()

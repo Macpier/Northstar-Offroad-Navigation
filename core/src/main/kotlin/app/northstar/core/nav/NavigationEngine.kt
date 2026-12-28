@@ -83,6 +83,8 @@ data class NavState(
     val fixIntervalS: Double = 1.0,
     /** Height above sea level to show and record: the fix's, unless implausible (see [AltitudeFilter]). */
     val altitudeM: Double? = null,
+    /** The followed track was ridden to its end (see [TrackFinish]); stays set until another track is followed. */
+    val finished: FinishedTrack? = null,
 )
 
 /**
@@ -136,8 +138,9 @@ class NavigationEngine {
     /** Receive time of the last fix that counted for the decisions (≈ one per second). */
     private var lastDecisionAt: Long? = null
 
-    /** Position shown while standing – kept until a fix moves clearly beyond the GPS noise. */
-    private var held: DisplayPose? = null
+    /** Position and heading shown while standing. */
+    private val standstill = Standstill()
+    private val finish = TrackFinish()
 
     // Wrong direction: progress along the track (in travel direction) over recent on-track fixes
     private val progress = ArrayDeque<Double>()
@@ -159,6 +162,9 @@ class NavigationEngine {
         curves = setup.curves
         waypointIndex = setup.waypointIndex
         progress.clear(); wrongDirection = false
+        // Another track or direction: the map turns to it, standing too. The end of following leaves the map as it is
+        if (track != null) standstill.reset()
+        finish.reset()
     }
 
     /**
@@ -174,7 +180,8 @@ class NavigationEngine {
         courses.clear()
         intervals.clear()
         lastDecisionAt = null
-        held = null
+        standstill.reset()
+        finish.reset()
         progress.clear(); wrongDirection = false
     }
 
@@ -246,16 +253,8 @@ class NavigationEngine {
             while (courses.size > 1 && now - courses.first().first > TURN_SPAN_MAX_MS) courses.removeFirst()
         }
 
-        // Standing: GPS wanders a few metres per fix – keep the shown position (no redraw every second,
-        // no "creeping" arrow) until the fix is clearly further away than its own noise
-        val h = held
-        if (speed < STANDING_MPS && h != null &&
-            distanceMeters(GeoPoint(h.lat, h.lon), GeoPoint(display.lat, display.lon)) < maxOf(HOLD_M, fix.accuracyM ?: 0.0)
-        ) {
-            display = h.copy(headingDeg = display.headingDeg ?: h.headingDeg)
-            predicted = display
-        }
-        held = display
+        // Standing: GPS wanders a few metres per fix, and the track's direction with it – the shown pose stays
+        standstill.hold(display, speed, fix.accuracyM, now)?.let { display = it; predicted = it }
 
         // Wrong direction: clearly moving backwards along the track for ~100 m (one entry per second)
         if (match == null || match.offTrack) {
@@ -280,12 +279,14 @@ class NavigationEngine {
         val climb = if (match != null) elevation?.climbAhead(match.alongM, reversed) else null
         val nearEnd = match != null && !match.offTrack && !wrongDirection && match.remainingM < END_M
 
+        val finished = t != null && match != null && finish.update(t, reversed, match, GeoPoint(fix.lat, fix.lon), speed, now)
+
         return NavState(
             fix = fix, speedMps = speed, display = display, predicted = predicted, snapped = snapped,
             autoZoom = zoom, match = match, nextCurve = nextCurve, nextWaypoint = nextWaypoint,
             wrongDirection = wrongDirection, reversed = reversed,
             nextFuel = nextFuel, fuelKnown = match != null && fuelIndex != null, nextObstacle = nextObstacle, surface = surfaceNow, climb = climb, nearEnd = nearEnd,
-            fixIntervalS = interval, altitudeM = altitude,
+            fixIntervalS = interval, altitudeM = altitude, finished = if (finished) FinishedTrack(t!!, reversed) else null,
         )
     }
 
@@ -353,10 +354,6 @@ class NavigationEngine {
         private const val TURN_SPAN_MAX_MS = 2_000L
         /** Gaps the fix rate is taken from. */
         private const val INTERVALS = 9
-        /** Below this speed (≈ 3.6 km/h) the rider is standing. */
-        const val STANDING_MPS = 1.0
-        /** While standing, position changes smaller than this (or the GPS accuracy) are noise – two fixes ±4 m apart differ by up to 8 m. */
-        const val HOLD_M = 8.0
         /** Fuel stations up to this far from the track count as "along the track". */
         const val FUEL_OFFSET_M = 5_000.0
         /** Obstacles are announced (visually) within this distance. */

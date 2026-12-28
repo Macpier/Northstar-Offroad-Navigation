@@ -51,4 +51,5 @@ guide/engine-data
 more/limitations
 more/crash-reports
 more/about
+more/release-notes
 ```

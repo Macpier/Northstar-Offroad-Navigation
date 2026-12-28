@@ -19,7 +19,7 @@ GPX page. The small play symbol (simulated ride) is only in the test build used 
 - **Bin:** deletes a track, a POI file or a single POI after a confirmation. A GPX file with both tracks and POIs is listed in both sections: the bin at the track deletes only its tracks, the bin at the POI file only its POIs. The question then says what stays. Neither changes the file in the sync folder; what you deleted comes back when that file changes there. Deleting a single POI does remove it from the file in the sync folder.
 - **Eye:** shows or hides a track or POI on the map.
 - **Info (i):** opens the track information; at a POI it shows the address.
-- **Start:** starts the track. For the followed track the button reads “Following”; tap it to reverse the direction or stop.
+- **Start:** starts the track. For the followed track the button reads “Following”; tap it to reverse the direction or stop. Both ask first.
 - **+ POI:** adds a POI from the search.
 - **Pencil:** edits the name and symbol of a POI.
 

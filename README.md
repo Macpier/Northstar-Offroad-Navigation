@@ -29,12 +29,13 @@ No account, no cloud, no ads, no tracking, no sounds.
   nearest station, beside a followed track only when it is clearly nearer.
 - **Built for riding** – track-up or north-up, auto-zoom by speed, night map, high contrast, dark "Northstar Night" look,
   portrait and landscape (bike mount), screen stays on, GPS keeps running in the background, 1–10 Hz receivers.
-- **Navigate to a destination** – offline search for towns, streets, fuel stations, cafés and hotels, then a route with turn
+- **Navigate to a destination** – offline search for towns, streets, fuel stations, cafés, restaurants, hotels and motorcycle dealers, then a route with turn
   instructions and re-routing: offline with the built-in [BRouter](https://github.com/abrensch/brouter) engine,
   or online with [GraphHopper](https://www.graphhopper.com) and your own API key. Avoids motorways and toll roads if you like.
 - **SOS screen** – your position in large type, offline, to read out or share as text.
-- **Dashboard** – map, speed, fuel and rev scale side by side. It works only in landscape and on screens of about
-  7 inches or larger; in portrait and on phones Northstar shows the full-screen map instead.
+- **Dashboard** – map, speed, fuel and rev scale side by side in landscape on screens of about 7 inches or larger. In
+  portrait the map stays on top and "Home" goes through riding data, fuel and apps below it. Phones in landscape and
+  small screens show the full-screen map instead.
 - **Engine data** – rpm, coolant temperature, battery voltage and fault codes from a Bluetooth OBD2 adapter (ELM327).
 - **Handlebar remotes** – DMD Remote 2, and other remotes by teaching their keys.
 - **Group ride over LoRa** – riders on the map, quick messages and a meeting point through your own Meshtastic node, without a

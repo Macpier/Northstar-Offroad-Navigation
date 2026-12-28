@@ -11,7 +11,7 @@ import org.mapsforge.core.util.MercatorProjection
 import org.mapsforge.map.datastore.MapDataStore
 import kotlin.math.ceil
 
-/** Reads the fuel stations around a position from the installed maps, for "Nearest fuel" without a track. Call it in the background. */
+/** Reads the fuel stations around a position from the installed maps, for "Fuel nearby". Call it in the background. */
 object FuelStations {
     private const val ZOOM = 14 // ≈ 1.7 km tiles at 45°
     private const val TILE_SIZE = 256

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -101,7 +102,7 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
         app.northstar.routing.StopFinder.store = map.dataStore
         onDispose {
             if (app.northstar.routing.StopFinder.store === map.dataStore) app.northstar.routing.StopFinder.store = null
-            map.center.let { settings.saveLastPosition(it.latitude, it.longitude, map.zoomLevel) }
+            if (map.hasMaps) map.center.let { settings.saveLastPosition(it.latitude, it.longitude, map.targetZoom) }
             map.destroy()
         }
     }
@@ -127,7 +128,8 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     SideEffect { camera.menuOpen = menu.isOpen || startKey != null || dialogs.infoOpen }
     val savePoi = rememberPoiSaver(tracks)
     val markWaypoint = rememberWaypointMarker(savePoi)
-    RemoteSync(camera, map, settings, dialogs, markWaypoint)
+    val frame = remember { RemoteFrame() }
+    RemoteSync(camera, map, settings, dialogs, frame, markWaypoint)
     TrackSync(tracks, map, look, settings, nav)
     RouteSync(tracks, ::follow)
     val moduleChips = moduleSync(map, tracks, ::follow)
@@ -142,8 +144,9 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
     }
 
     NorthstarDarkTheme(highContrast = settings.highContrast, accent = settings.accent, style = settings.uiStyle) {
+        FrameParking(frame)
         // The status line in its strip at the top, everything else below it
-        TopStatusBar(gps, nav, moduleChips, settings) {
+        CompositionLocalProvider(LocalRemoteFrame provides frame) { TopStatusBar(gps, nav, moduleChips, settings) {
             MapOverlays(
                 map, nav, gps, settings, camera, tracks, dock, overview, settings.showStatusLine || moduleChips.isNotEmpty(), simulating,
                 onMenu = { menu.show() },
@@ -162,7 +165,8 @@ private fun NavigationScreen(maps: MapStorage.OpenMaps, storage: MapStorage, add
             )
             NavMenu(menu, tracks, camera, map, storage, settings, addMaps, reload, importGpx, onFollow = ::follow, nav = nav) { startKey = it }
             startKey?.let { key -> TrackStartDialog(key, tracks, ::follow, onOpenModule = { menu.showModule(it) }) { startKey = null } }
-        }
+            RouteReadyDialog(tracks)
+        } }
     }
 }
 

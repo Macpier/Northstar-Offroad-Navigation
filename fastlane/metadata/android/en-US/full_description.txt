@@ -4,7 +4,7 @@ Northstar is a navigator for riding off-road: it shows offline maps, follows you
 <ul>
 <li>Offline maps from OpenAndroMaps with track grades, contour lines and hillshading, downloaded by region in the app</li>
 <li>Several maps at once, also across borders</li>
-<li>Search for places, fuel stations, cafés and hotels without a network</li>
+<li>Search for places, fuel stations, cafés, restaurants and hotels without a network</li>
 </ul>
 
 <b>Following a track</b>
@@ -18,7 +18,7 @@ Northstar is a navigator for riding off-road: it shows offline maps, follows you
 
 <b>On the motorcycle</b>
 <ul>
-<li>Dashboard for 7-inch tablets with speed, fuel and engine values from an OBD2 adapter</li>
+<li>Dashboard for 7-inch tablets, in portrait for phones too, with speed, fuel and engine values from an OBD2 adapter</li>
 <li>Portrait and landscape, night map, high contrast</li>
 <li>Works with handlebar remotes</li>
 </ul>

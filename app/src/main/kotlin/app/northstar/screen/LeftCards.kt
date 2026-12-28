@@ -1,5 +1,6 @@
 package app.northstar.screen
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,8 +20,9 @@ import app.northstar.core.firstFit
 internal fun LeftCards(
     modifier: Modifier, top: @Composable ColumnScope.() -> Unit, optional: List<@Composable () -> Unit>, bottom: @Composable ColumnScope.() -> Unit,
 ) {
+    // Groups for the remote's frame: from card to card, not to the crosshair in the middle of the map
     val group: (@Composable ColumnScope.() -> Unit) -> (@Composable () -> Unit) =
-        { cards -> { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), content = cards) } }
+        { cards -> { Column(Modifier.fillMaxWidth().focusGroup(), verticalArrangement = Arrangement.spacedBy(8.dp), content = cards) } }
     Layout(listOf(group(top), group(bottom)) + optional, modifier) { slots, size ->
         val gap = 8.dp.roundToPx()
         val loose = size.copy(minWidth = 0, minHeight = 0)

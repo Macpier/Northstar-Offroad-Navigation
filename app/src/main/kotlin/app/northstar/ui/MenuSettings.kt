@@ -1,6 +1,7 @@
 package app.northstar.ui
 
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -14,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -142,14 +144,14 @@ private fun SettingsContent(
 
         Section(SettingsSection.DASHBOARD) {
             ToggleGrid(
-                { m -> ToggleTile(NorthstarIcons.Cockpit, "Dashboard", if (s.dashboard) "Landscape: map, speed and fuel panels" else "Landscape: map alone – tap it for its buttons", s.dashboard, m) { s.dashboard = it } },
+                { m -> ToggleTile(NorthstarIcons.Cockpit, "Dashboard", if (s.dashboard) "Map, speed and fuel panels" else "Map alone – in landscape tap it for its buttons", s.dashboard, m) { s.dashboard = it } },
                 { m -> ToggleTile(NorthstarIcons.Clock, "Status bar", "Bar at the very top: clock, battery, altitude", s.showStatusLine, m) { s.showStatusLine = it } },
                 { m -> ToggleTile(NorthstarIcons.Apps, "Apps dashboard", "\"Home\" toggles to favorite apps and a widget", s.appsDashboard, m, enabled = s.dashboard) { s.appsDashboard = it } },
             )
             Card {
                 Segments(
                     "Screen orientation", app.northstar.settings.ScreenOrientation.entries, s.orientation, { it.label },
-                    note = if (app.northstar.settings.deviceIgnoresOrientation) "This device doesn't let the app turn the screen. The device's own rotation setting may do it."
+                    note = if (app.northstar.settings.deviceIgnoresOrientation) "This device doesn't let the app turn the screen. To turn it: switch on auto-rotate on the device, hold it the new way, then switch auto-rotate off again – so it doesn't turn on the bike."
                         else "Landscape or Portrait holds the screen – on the bike it doesn't turn by itself",
                 ) { s.orientation = it }
                 // Device mounted the other way round: turn the screen by 180° (pressed in while on) – not where it has no effect
@@ -235,7 +237,7 @@ private fun SettingsContent(
                 { m -> ToggleTile(NorthstarIcons.MyLocation, "GPS in the status bar", "Signal and accuracy, e.g. GPS ±${units.heightText(5.0)}", s.showGpsStatus, m) { s.showGpsStatus = it } },
                 { m ->
                     ToggleTile(
-                        NorthstarIcons.Compass, "Compass when standing", if (hasCompass) "Track-up also while stopped" else "This device has no compass",
+                        NorthstarIcons.Compass, "Compass when standing", if (hasCompass) "Turns the map until you ride off" else "This device has no compass",
                         s.compassWhenStanding && hasCompass, m, enabled = hasCompass,
                     ) { s.compassWhenStanding = it }
                 },
@@ -368,13 +370,30 @@ private fun ObdSettings(s: Settings) {
     Hint("Full scale of the rev bar on the dashboard; the last fifth is red. Set it to your engine's rev limit.")
 }
 
+/** Size of [RoundButton]. */
+private val STEP_BUTTON = 52.dp
+
 @Composable
 private fun StepRow(title: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
-    Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+    val density = LocalDensity.current
+    val valueWidth = 130.dp * density.fontScale.coerceIn(1f, 1.3f)
+    val measurer = rememberTextMeasurer()
+    @Composable
+    fun Buttons(modifier: Modifier) {
         RoundButton(NorthstarIcons.Remove, "Less", onMinus)
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = Modifier.width(130.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.3f)).padding(horizontal = 4.dp))
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1, softWrap = false, modifier = modifier.padding(horizontal = 4.dp))
         RoundButton(NorthstarIcons.Add, "More", onPlus)
+    }
+    BoxWithConstraints(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp)) {
+        val name = with(density) { measurer.measure(title, MaterialTheme.typography.titleMedium, softWrap = false, maxLines = 1).size.width.toDp() }
+        if (name + 8.dp + valueWidth + STEP_BUTTON * 2 <= maxWidth) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Buttons(Modifier.width(valueWidth))
+        } else Column {
+            // Phone or large system font: the name above its buttons, not squeezed beside them
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 6.dp))
+            Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) { Buttons(Modifier.weight(1f)) }
+        }
     }
 }
 

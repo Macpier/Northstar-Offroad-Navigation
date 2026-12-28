@@ -30,15 +30,15 @@ import app.northstar.settings.Settings
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
 
 /** Auto-zoom resumes this long after a manual zoom (like DMD2). */
 private const val RESUME_AFTER_MS = 10_000L
-/** Below this speed the GPS course is unusable – track-up uses the compass instead (if enabled). */
-private const val STANDING_MPS = 2.0
 /** The map is redrawn at most this often while moving (~30 fps is enough). */
 private const val FRAME_NS = 30_000_000L
 /** Auto-zoom: largest offset of the rider's own zoom steps, and the map's zoom range. */
@@ -135,7 +135,7 @@ internal class MapCamera(context: Context, private val map: NorthstarMap, settin
     fun showPlace(lat: Double, lon: Double) = show(BoundingBox(lat - PLACE_DEG, lon - PLACE_DEG, lat + PLACE_DEG, lon + PLACE_DEG), 0)
 
     private fun show(b: BoundingBox, bottomDp: Int) {
-        if (!viewing) { zoomBefore = map.zoomLevel; offsetBefore = zoomOffset }
+        if (!viewing) { zoomBefore = map.targetZoom; offsetBefore = zoomOffset }
         panned()
         viewing = true
         map.resetRotation()
@@ -185,7 +185,13 @@ internal fun MapCameraEffects(camera: MapCamera, map: NorthstarMap, settings: Se
         var downY = 0f
         map.view.setOnTouchListener { _, ev ->
             camera.lastTouch = SystemClock.elapsedRealtime()
-            if (ev.actionMasked == MotionEvent.ACTION_DOWN) { downX = ev.x; downY = ev.y }
+            if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+                downX = ev.x; downY = ev.y
+                // The gestures work in whole zoom levels; this step is not the rider's own
+                val gliding = map.zooming
+                map.endGlide()
+                if (gliding) camera.knownZoom = map.zoomLevel
+            }
             if (ev.actionMasked == MotionEvent.ACTION_MOVE && (ev.pointerCount > 1 || hypot(ev.x - downX, ev.y - downY) > slop)) camera.follow = false
             if (ev.actionMasked == MotionEvent.ACTION_MOVE || ev.actionMasked == MotionEvent.ACTION_UP) {
                 camera.rotation.floatValue = map.currentRotation
@@ -208,12 +214,14 @@ internal fun MapCameraEffects(camera: MapCamera, map: NorthstarMap, settings: Se
         }
     }
     LaunchedEffect(map) {
-        while (true) { delay(15_000); map.center.let { settings.saveLastPosition(it.latitude, it.longitude, map.zoomLevel) } }
+        while (true) { delay(15_000); if (map.hasMaps) map.center.let { settings.saveLastPosition(it.latitude, it.longitude, map.targetZoom) } }
     }
 
-    // Track-up while standing (option): the GPS course only exists while moving → device compass
+    // Track-up before riding off (option): no course yet → device compass. Once there is one the map keeps it while standing:
+    // the compass is off by some degrees beside metal and magnets, and would turn the map at every stop
     val compass = camera.compass
-    val compassOn = settings.compassWhenStanding && camera.trackUp && camera.follow && compass.available
+    val noCourse by remember { LocationHub.state.map { it?.display?.headingDeg == null }.distinctUntilChanged() }.collectAsState(true)
+    val compassOn = settings.compassWhenStanding && noCourse && camera.trackUp && camera.follow && compass.available
     DisposableEffect(compassOn) {
         if (compassOn) compass.start()
         onDispose { compass.stop() }
@@ -249,7 +257,7 @@ internal fun MapCameraEffects(camera: MapCamera, map: NorthstarMap, settings: Se
                 }
                 continue
             }
-            val useCompass = compassOn && s.speedMps < STANDING_MPS
+            val useCompass = compassOn && s.display.headingDeg == null
             if (s !== leg) {
                 leg = s
                 animation.newLeg(s.display, s.predicted, LocationHub.publishedAtNanos, LocationHub.arrivalIntervalMs)
@@ -269,14 +277,15 @@ internal fun MapCameraEffects(camera: MapCamera, map: NorthstarMap, settings: Se
             val zoom = if (settings.autoZoom && camera.zoomPausedUntil == 0L) (s.autoZoom + camera.zoomOffset).coerceIn(MIN_ZOOM, MAX_ZOOM) else null
             // Redraw only on a real change – standing still, the engine keeps the pose identical
             val next = AppliedCamera(pose, follow, trackUp, zoom, map.zoomLevel, map.height)
-            if (next.needsRedraw(applied[0])) {
+            val zoomDue = follow && (map.zooming || zoom != null && zoom != map.targetZoom)
+            if (zoomDue || next.needsRedraw(applied[0])) {
                 map.update(pose, follow, trackUp, zoom)
                 camera.knownZoom = map.zoomLevel
                 applied[0] = next.copy(mapZoom = camera.knownZoom)
             }
             camera.rotation.floatValue = map.currentRotation
             // Arrived: no frames until the next fix (with the compass: keep turning)
-            if (animation.arrived(t) && !useCompass) LocationHub.state.first { it !== s }
+            if (animation.arrived(t) && !useCompass && !(follow && map.zooming)) LocationHub.state.first { it !== s }
         }
     }
 }

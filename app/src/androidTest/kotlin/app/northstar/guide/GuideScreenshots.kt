@@ -2,6 +2,7 @@ package app.northstar.guide
 
 import android.content.Context
 import android.content.Intent
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.core.app.ApplicationProvider
@@ -15,6 +16,7 @@ import app.northstar.core.distanceMeters
 import app.northstar.core.gpx.GpxRecording
 import app.northstar.core.gpx.RecordedWaypoints
 import app.northstar.core.gpx.TrackPoint
+import app.northstar.core.remote.RemoteKeys
 import app.northstar.core.route.Maneuver
 import app.northstar.core.route.Route
 import app.northstar.core.route.RouteAvoid
@@ -108,6 +110,14 @@ class GuideScreenshots {
             tap("Map"); pause(12_000); picture("nearest-fuel")
             tap("⛽ Fairfield", start = true); waitFor("Navigate here")
         }
+        // One push of the joystick over the DMD cable: the yellow frame appears on "GPX"
+        scene("remote-frame", at = 700.0, prepare = { module("remote", true) }) {
+            settled()
+            for (extra in listOf("key_press", "key_release")) {
+                context.sendBroadcast(Intent("com.thorkracing.wireddevices.keypress").putExtra(extra, RemoteKeys.DPAD_RIGHT)); pause(150)
+            }
+            pause(1_000); picture("remote-frame")
+        }
         scene("apps-dashboard", at = 700.0) {
             settled(); tap("Home")
             pause(1_500); picture("apps-dashboard")
@@ -118,7 +128,12 @@ class GuideScreenshots {
         }
         scene("portrait", at = 900.0, prepare = { settings.orientation = ScreenOrientation.PORTRAIT }) {
             settled(); picture("portrait")
+            tap("Home"); pause(1_500); picture("portrait-fuel")
             tap("Settings"); pause(1_000); picture("settings-portrait")
+        }
+        // The same on a phone of 6.3": five buttons, and one on the map for the whole map
+        scene("portrait-phone", at = 900.0, prepare = { shell("wm size 1080x2400"); shell("wm density 420"); settings.orientation = ScreenOrientation.PORTRAIT }) {
+            try { settled(); picture("portrait-phone") } finally { shell("wm size 1280x800"); shell("wm density 213") }
         }
         scene("us-units", at = 700.0, prepare = {
             settings.distanceUnits = DistanceUnits.MILES; settings.temperatureUnits = TemperatureUnits.FAHRENHEIT
@@ -184,6 +199,14 @@ class GuideScreenshots {
             RouteNavigator.start(DemoRouter(main.points), target)
             waitUntil("route") { RouteNavigator.active.value != null }
             tap("Map"); pause(12_000); picture("route")
+        }
+        // The emulator has the map but no routing files: offline routing says so and offers them
+        scene("routing-files", follow = false, at = 40.0) {
+            settled()
+            Destination.set(NamedPlace("Elan Valley", "Map point", main.points.last().lat, main.points.last().lon))
+            tap("Map"); tap("Offline")
+            waitFor("Download routing files", 60_000); check(shows("Not now")) { "no button Not now" }
+            pause(8_000); picture("routing-files")
         }
         scene("search", follow = false, at = 40.0) {
             settled(); tap("Map"); tap("Search place"); pause(800)
@@ -367,6 +390,11 @@ class GuideScreenshots {
     private fun start() {
         context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         screen.waitFor("Settings", 30_000)
+    }
+
+    /** Reads the answer to the end: only then the command is done. */
+    private fun shell(command: String) {
+        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
     }
 
     private fun activities() = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)

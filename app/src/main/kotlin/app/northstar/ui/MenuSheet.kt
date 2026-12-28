@@ -18,10 +18,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.focusRequester
+import app.northstar.screen.LocalRemoteFrame
+import app.northstar.screen.frameArea
+import kotlinx.coroutines.delay
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,7 +50,6 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
@@ -251,7 +252,7 @@ fun MenuSheet(
         // GPX: a panel beside the map; settings and their sub-pages take the whole width (more room, nothing beside them is needed)
         val target = if (page == MenuPage.TRACKS) (screenDp * 0.64f).coerceIn(420.dp, 680.dp).coerceAtMost(screenDp) else screenDp
         val width by androidx.compose.animation.core.animateDpAsState(target, tween(240), label = "menuWidth")
-        SidePanel(width, onDismiss) { pages() }
+        SidePanel(width, page, onDismiss) { pages() }
     } else {
         ModalBottomSheet(
             onDismissRequest = onDismiss,
@@ -268,9 +269,12 @@ fun MenuSheet(
     }
 }
 
+/** The menu's pages have changed places after this long (their slide takes 240 ms). */
+private const val PAGE_CHANGE_MS = 300L
+
 /** Landscape menu: full height on the left, the map stays visible on the right (a tap there closes the menu). */
 @Composable
-private fun SidePanel(width: Dp, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+private fun SidePanel(width: Dp, page: MenuPage, onDismiss: () -> Unit, content: @Composable () -> Unit) {
     // Slides in when it is opened. A screen that was recreated with the menu open (map downloaded, map size …) shows it
     // at once: sliding in again let the dashboard flash up
     var wasOpen by rememberSaveable { mutableStateOf(false) }
@@ -291,13 +295,19 @@ private fun SidePanel(width: Dp, onDismiss: () -> Unit, content: @Composable () 
                 color = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 // Remote control menu mode: the focus frame moves into the panel when it opens (no effect on touch)
-                val focus = remember { FocusRequester() }
+                val frame = LocalRemoteFrame.current
+                DisposableEffect(Unit) { frame.menuShown = true; onDispose { frame.menuShown = false } }
                 // Only without touch: in touch mode a text field is all that can take the focus – after a map download
                 // (the screen reloads on the download page) the keyboard covered the page until Back was pressed
                 val inputMode = LocalInputModeManager.current
-                LaunchedEffect(Unit) { if (inputMode.inputMode != InputMode.Touch) runCatching { focus.requestFocus() } }
+                var first by remember { mutableStateOf(true) }
+                LaunchedEffect(page) {
+                    if (!first) delay(PAGE_CHANGE_MS) // the page left takes its framed button along: wait until it is gone
+                    first = false
+                    if (inputMode.inputMode != InputMode.Touch) frame.show()
+                }
                 Column(
-                    Modifier.fillMaxSize().focusRequester(focus).focusGroup()
+                    Modifier.fillMaxSize().focusRequester(frame.menu.start).frameArea(frame, frame.menu)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start))
                         .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp),
                 ) { content() }
@@ -367,6 +377,7 @@ private fun MapsPage(
 @Composable
 private fun MapRow(map: MapStorage.MapEntry, onRemove: (MapStorage.MapEntry) -> Unit, extra: @Composable () -> Unit = {}) {
     var confirm by remember(map.id) { mutableStateOf(false) }
+    val frame = rememberQuestionFrame(confirm) { confirm = false }
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(NorthstarIcons.Map, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
@@ -377,11 +388,11 @@ private fun MapRow(map: MapStorage.MapEntry, onRemove: (MapStorage.MapEntry) -> 
             Text(String.format(Locale.US, "%.1f GB", map.sizeBytes / 1e9), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (confirm) {
-            TextButton(onClick = { confirm = false }) { Text("Cancel") }
+            TextButton(onClick = { confirm = false }, modifier = Modifier.focusRequester(frame.no)) { Text("Cancel") }
             DangerButton("Remove") { onRemove(map) }
         } else {
             extra()
-            IconButton(onClick = { confirm = true }) { Icon(NorthstarIcons.Delete, "Remove map", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+            IconButton(onClick = { confirm = true }, modifier = Modifier.focusRequester(frame.asked)) { Icon(NorthstarIcons.Delete, "Remove map", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
@@ -560,9 +571,7 @@ internal fun <T> Segments(title: String, options: List<T>, selected: T, label: (
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
         // Raised buttons side by side, the chosen one pressed in (like the dashboard buttons)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (o in options) RaisedChip(label(o), o == selected, Modifier.weight(1f)) { if (o != selected) onSelect(o) }
-        }
+        ChoiceChips(options.map(label), { options[it] == selected }) { i -> options[i].let { if (it != selected) onSelect(it) } }
         note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp)) }
     }
 }

@@ -1,9 +1,9 @@
 # What Northstar does
 
-- **Dashboard:** map, speed, fuel and engine data side by side (only in landscape, on screens of about 7 inches or more).
+- **Dashboard:** map, speed, fuel and engine data at a glance: side by side in landscape on screens of about 7 inches or more, below the map in portrait, on phones too.
 - **Offline maps:** OpenAndroMaps vector maps with the Elevate theme. Map size (100–200 %) and label size (85–140 %) can be adjusted for any screen.
 - **Track following:** direction arrows, start and finish markers, forward or reverse, joining at the start or at the nearest point, a red off-track warning and “Back to track” routing. Unpaved and paved distance left, and the arrival estimated from your own pace.
-- **Navigation to a place:** finds towns, streets, fuel stations, cafés and hotels in the installed maps and routes there with offline routing (BRouter) or online routing (GraphHopper), with turn instructions and automatic re-routing.
+- **Navigation to a place:** finds towns, streets, fuel stations, cafés, restaurants, hotels and motorcycle dealers in the installed maps and routes there with offline routing (BRouter) or online routing (GraphHopper), with turn instructions and automatic re-routing.
 - **Track analysis:** surface (paved, unpaved, trail), climb, estimated riding time and fuel stations along the track. A tap on a track on the map opens it.
 - **Fuel:** tank level and range, the next fuel station on the track, and the nearest one around you.
 - **Search and SOS:** offline search for places, and an emergency screen with your position as decimal degrees, degrees/minutes/seconds and Plus Code.
@@ -18,7 +18,7 @@ Only the Android device is required, everything else is optional.
 
 | Item | What for |
 |---|---|
-| **Android device** | Android 10 or newer with GPS. The dashboard needs landscape and a screen of about 7 inches or more; on smaller devices Northstar shows the map with a button bar. |
+| **Android device** | Android 10 or newer with GPS. In landscape the dashboard needs a screen of about 7 inches or more; in portrait it also works on phones. Without room for it Northstar shows the map with a button bar. |
 | **Routing files** | For offline routing to a destination or to the start of a track. They come with the maps, up to 250 MB per area of 5° × 5°, and can be left out. |
 | **GraphHopper API key** | Optional: online routing for long routes and online address search. Register yourself at graphhopper.com and enter your own key. |
 | **Sync app** | Optional: any tool you like that keeps a local folder in step with a cloud drive, for tracks and POIs (e.g. Autosync for Google Drive). |
@@ -44,4 +44,4 @@ In landscape, the bar at the bottom of the dashboard leads to every part of the 
 | **Settings** | All settings |
 | **Exit** | Closes Northstar and stops the GPS |
 
-In portrait, and on phones in landscape, a shorter bar with GPX, SOS, Apps, Settings and Exit sits below the map.
+In portrait the bar on tablets is the same; phones leave out Map and Apps, there a button on the map opens the whole map. On phones in landscape, and wherever the dashboard has no room, the bar has GPX, SOS, Apps, Settings and Exit.

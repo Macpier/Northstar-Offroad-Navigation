@@ -10,10 +10,10 @@ The settings are sorted into categories in a bar on the left: **Dashboard, Map, 
 Dashboard switches and screen orientation
 ```
 
-- **Dashboard:** shows the speed and fuel panels. Works only in landscape and on screens of about 7 inches or more. When off, landscape shows the map only: tap the map for its buttons, where “Back to dashboard” switches the panels on again and “Settings” opens the settings.
+- **Dashboard:** shows the speed and fuel panels; in landscape on screens of about 7 inches or more, in portrait on phones too, see [Dashboard in portrait](riding-screens.md#dashboard-in-portrait). When off, portrait shows the map with a button bar, and landscape shows the map only: tap the map for its buttons, where “Back to dashboard” switches the panels on again and “Settings” opens the settings.
 - **Status bar:** a thin bar at the very top with battery, clock, sunset, GPS, altitude and the Bluetooth devices, see [Status line](riding-screens.md#status-line).
 - **Screen orientation:** Auto, Landscape (default) or Portrait, and “Turn by 180°”, see [Screen orientation](riding-screens.md#screen-orientation).
-- **Apps dashboard:** adds a second dashboard with your favourite apps and a widget, see [Apps dashboard](riding-screens.md#apps-dashboard).
+- **Apps dashboard:** adds a second dashboard, in portrait a page, with your favourite apps and a widget, see [Apps dashboard](riding-screens.md#apps-dashboard).
 
 ```{figure} ../images/settings-portrait.webp
 :alt: Settings in portrait
@@ -54,7 +54,7 @@ Accent color, look and display options
 - **Speed card:** large speed display at the top left of the map. It shows on the map; the dashboard has its own speed panel.
 - **Elevation:** elevation profile of the track ahead, on the map while you follow a track.
 - **Track overview:** small map with the whole track at the bottom left. It steps aside where the other cards leave no room for it.
-- **Auto-zoom:** zooms in when you ride slowly and out when you ride fast. Your own zoom steps are kept as an offset.
+- **Auto-zoom:** shows more of the way ahead the faster you ride. Below 30 km/h (19 mph) the map is as close as while standing, then it gets wider in three steps, at 30, 55 and 75 km/h (19, 34 and 47 mph). It glides from one step to the next and waits a few seconds, so that braking for a bend changes nothing. Your own zoom steps are kept as an offset.
 - **High contrast:** stronger colors for bright sunlight.
 - **Map POIs:** shows the POIs of the map itself (fuel, food, lodging …). The gear opens the [choice of categories](#map-poi-categories).
 - **US public lands** and **UK byways:** see [](overlays.md).
@@ -110,7 +110,7 @@ GPS options, tank size and consumption
 ```
 
 - **GPS in the status bar:** shows signal and accuracy in the status bar.
-- **Compass when standing:** keeps “track up” while you are stopped. The device needs a compass.
+- **Compass when standing:** turns the map before you ride off, as long as there is no riding direction yet. Once you have ridden, the map keeps its direction at every stop, because metal and magnets near the device can mislead a compass. The device needs a compass.
 - **Tank size and Consumption:** the basis for fuel left and range on the dashboard. Enter the values of your motorcycle.
 - **Reset:** sets the distance since the last fill-up to zero.
 
@@ -152,18 +152,29 @@ Switch on **Handlebar remote** to operate Northstar with the DMD Remote 2 – co
 Functions of the keys
 ```
 
-**Another remote:** tap a function, then press the button on the remote that should do it. If that button already had another function, the two swap and Northstar says so above the list. For remotes without a joystick, “Next button” moves the yellow frame from button to button and “Select” presses the framed one (under “More functions”). “Reset all keys to the DMD Remote 2” undoes your changes, and the key monitor at the bottom lists every input the remote sends while this page is open.
+**Another remote:** tap a function, then press the button on the remote that should do it. If that button already had another function, the two swap and Northstar says so above the list. For remotes without a joystick, “Next button” moves the yellow frame from button to button and “Select” presses the framed one (under “More functions”). “Reset all keys to the DMD Remote 2” undoes your changes, and the key monitor at the bottom lists every input the remote sends while this page is open. With “Test the buttons” they only appear there and move nothing, until you tap “Stop the test” or press no button for 15 seconds.
 
 ### Buttons of the handlebar remote
 
-| Button | On the map | In menu mode / popups |
-|---|---|---|
-| **Rocker** | Zoom in and out (hold to keep zooming) | Zoom in and out |
-| **Joystick** | Move the map – a crosshair appears | Move the yellow frame over the buttons |
-| **A** | Back to your position; map moved: menu for the crosshair point | Press the framed button |
-| **A, held** | Start menu mode | Leave menu mode |
-| **B** | Switch track up / north up | One step back / close |
-| **B, held** | Save a waypoint into “My POIs” | – |
+| Button | Dashboards | Full-screen map | Menus and dialogs |
+|---|---|---|---|
+| **Joystick** | Move the yellow frame over the buttons | Move the map – a crosshair appears | Move the yellow frame |
+| **A** | Press the framed button; without a frame: back to your position; map moved: menu for the crosshair point | Back to your position; map moved: menu for the crosshair point | Press the framed button |
+| **B** | Take the frame away; without a frame: track up / north up | Switch track up / north up | One step back / close; an open delete question first |
+| **Rocker** | Zoom in and out (hold to keep zooming) | Zoom in and out (hold to keep zooming) | Move the frame five rows |
+| **B, held** | Save a waypoint into “My POIs” | Save a waypoint into “My POIs” | – |
+| **A, held** | Menu mode on or off | Menu mode on or off: the frame moves over the buttons on the map | – |
+
+```{figure} ../images/fixed/remote-dashboard.webp
+:alt: The dashboard with the frame on “GPX”, dashed lines around everything the joystick can reach, and the functions of joystick, A, B and rocker
+
+What the joystick reaches on the dashboard. The dashed lines are drawn into the picture, the app does not show them
+```
+
+- **One push, one step:** let the joystick go back to the middle, then push again for the next button.
+- **The first push** on a dashboard only shows the frame, on “GPX”, in portrait on “Home”. It goes away after 10 seconds without a push or when you touch the screen. The frame passes the crosshair on the map by.
+- **Exit** asks first when you press it with the remote, so that one wrong press does not end the navigation.
+- **Only by touch:** the gears and the rev bar on the dashboard (their pages are in the settings too), the widget on the apps dashboard, and text fields.
 
 ## LoRa
 

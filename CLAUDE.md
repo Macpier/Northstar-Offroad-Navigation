@@ -39,9 +39,10 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
   und an Bildern nachzuziehen ist. Bilder in `docs/images/` nie von Hand: `screenshots.yml` nimmt sie im Emulator auf und committet die geänderten;
   startet nur mit dem Label `screenshots` am Release-Pull-Request (in dessen Branch) oder von Hand, nie von selbst. Szenen in
   `app/src/androidTest/…/guide/GuideScreenshots.kt` (finden Knöpfe über ihren Text: umbenannte Knöpfe dort nachziehen), Demo-Tracks =
-  öffentliche Byways in `androidTest/assets/guide/tracks.txt`. Von Hand sind nur `docs/images/fixed/` (US-Karten) und
+  öffentliche Byways in `androidTest/assets/guide/tracks.txt`. Von Hand sind nur `docs/images/fixed/` (US-Karten, Remote-Schaubild aus `tools/screenshots/remote-dashboard.html`) und
   das Video der Startseite (`docs/_static/features.mp4` mit `features-poster.jpg`, Version steht in der Bildunterschrift in `docs/index.md`).
-  `docs/screenshots/` gehört zum README.
+  `docs/screenshots/` gehört zum README. Letztes Kapitel = `docs/more/release-notes.md`: pro Version den Release-Text oben einfügen (ohne Quellcode-/SHA-Zeilen,
+  Links ins Handbuch relativ) und "Published" bei der Vorversion nachtragen, falls es fehlt.
 - Nach jeder Änderung an Abhängigkeiten die Checksummen erneuern:
   `gradlew.bat --write-verification-metadata sha256 assembleDebug assembleRelease assembleDebugAndroidTest test lint`
   (sonst schlägt der Build an `gradle/verification-metadata.xml` fehl).
@@ -74,9 +75,14 @@ gradlew.bat assembleRelease                # signiert nur mit keystore/keystore.
                     (core/remote/RemoteKeyMap.kt, Seite RemoteKeysUi.kt, Prefs "remote"); gezeigt in Settings › Remote (ui/RemoteSection.kt);
                     Tastenlogik in core/remote/RemoteInput.kt, Ausführung in app screen/RemoteSync.kt,
                     Bluetooth-Tasten auch in Popups (Dialoge, Menü-Sheet = eigene Fenster) über app RemoteKeyRouter.kt;
-                    im Popup: Joystick = Rahmen, A = drücken, B = schließen (Back über den Back-Dispatcher des Dialogs,
+                    Joystick = gelber Rahmen auf beiden Dashboards, im Menü und in jedem Popup (app screen/RemoteFrame.kt), nur auf der Karte
+                    allein verschiebt er sie; ein Ausschlag = ein Schritt, der nächste erst nach der Mitte (core remote/StickGate.kt);
+                    A = drücken, B = zurück; Rückfragen nur als Popup oder den Fokus mitnehmen (sonst ist der Rahmen weg). Zurück im Popup (Back über den Back-Dispatcher des Dialogs,
                     ein injizierter Back-Key wirkt mit Predictive Back nicht); Anlernen tauscht bei Konflikt (RemoteKeyMap.teach),
-                    gelber Fokusrahmen = FocusFrameIndication (module-api ui/FocusFrame.kt, über NorthstarTheme)
+                    gelber Fokusrahmen = FocusFrameIndication (module-api ui/FocusFrame.kt, über NorthstarTheme); Knöpfe von Material zeigen ihn
+                    nicht von selbst: `app.northstar.ui.IconButton` bzw. `Modifier.framedOnFocus`; Rückfrage in einer Liste: `rememberQuestionFrame` (Zurück/B schließt dann nur die Frage);
+                    das Fadenkreuz überspringt der Rahmen auf den Dashboards (A ohne Rahmen öffnet dessen Menü);
+                    Zeile, die selbst ein Knopf ist und weitere Knöpfe enthält: `Modifier.buttonsInside()`, sonst kommt der Rahmen nicht hinein
 :modules:brouter    Offline-Routing zum Ziel mit eingebautem BRouter-Kern (`brouter-core` von jitpack, eigene Profile in assets/brouter, `lookups.dat`
                     muss zur BRouter-Version passen): BRouterEngine (ohne Android, Test mit erfundenem Straßennetz), läuft im eigenen
                     Prozess `:routing` (RoutingService; NorthstarApp startet dort nichts). Immer an (`alwaysOn`), ohne Schalter und Seite:
@@ -129,9 +135,10 @@ und danach `--ei key_release 136` (19–22 Joystick, 66 A, 111 B, 136/137 Wippe)
 Wegweiser in `:app` (`app/src/main/kotlin/app/northstar/`) und `:core` – wo was liegt:
 
 ```
-core/…/core/search/   Ortssuche als reine Logik: PlaceClassifier (OSM-Tags → Ort, Kategorien Tankstelle/Café/Hotel),
+core/…/core/search/   Ortssuche als reine Logik: PlaceClassifier (OSM-Tags → Ort, Kategorien Tankstelle/Café/Hotel/Restaurant/Werkstatt; OpenAndroMaps kennt
+                      nur Händler, `shop=motorcycle`/`shop=car`, keine reinen Werkstätten),
                       PlaceSearch (Treffer sortieren, nächste einer Kategorie), distanceLabel
-search/               MapSearch (liest Namen/POIs aus den installierten Karten), Destination (gewähltes Ziel, gespeichert;
+search/               MapSearch (liest Namen/POIs aus den installierten Karten, POIs erst ab Zoom 16 vollständig), Destination (gewähltes Ziel, gespeichert;
                       Startpunkt fürs spätere Routing mit BRouter/GraphHopper)
 map/                  alles, was Mapsforge zeichnet: NorthstarMap (Karte + Layer), TracksLayer (eigene POIs, Start/Ziel in `symbols` über den Kartensymbolen), PositionLayer,
                       DestinationLayer (Ziel-Pin), PoiIcons (Garmin-<sym> → eigene Symbole)
@@ -145,7 +152,10 @@ settings/             Settings (alle Einstellungen als SharedPreferences), Scree
                       Geräte, die den Wunsch ignorieren (DMD Nor7): `ApplyScreenOrientation` merkt es daran, dass sich der Bildschirm nicht dreht,
                       stellt auf Auto zurück und die Settings sagen es, ohne "Turn by 180°" (`deviceIgnoresOrientation`, Prefs "device", nicht im Backup)
 screen/               Kartenbildschirm: NavigationScreen (Aufbau), MapOverlays (was über der Karte liegt),
-                      Dashboard (7"-Querformat: Tempo- und Tankpanel; Tempo-Panel ohne Uhr/GPS – die stehen in der Statuszeile –, Kühlwasser/Batterie nur als farbige Werte: <60 °C blau, ab der Warntemperatur rot (Settings › OBD2 "Coolant warning", Standard 105 °C, Logik core `obd/CoolantWarning.kt`); <12,5 V oder >14,7 V rot; Tank-Zeilen mit grauen Symbolen, Reichweite mit "~" als Schätzung), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank: im Hochformat immer, auf Handys im Querformat bei eingeschaltetem Dashboard – das braucht ≥ 480 dp Höhe), RevScale (Drehzahlskala mit Tausender-Ziffern),
+                      Dashboard (7"-Querformat: Tempo- und Tankpanel; Tempo-Panel ohne Uhr/GPS – die stehen in der Statuszeile –, Kühlwasser/Batterie nur als farbige Werte: <60 °C blau, ab der Warntemperatur rot (Settings › OBD2 "Coolant warning", Standard 105 °C, Logik core `obd/CoolantWarning.kt`); <12,5 V oder >14,7 V rot; Tank-Zeilen mit grauen Symbolen, Reichweite mit "~" als Schätzung), DashBar (untere Knöpfe), PortraitBar (dieselben Knöpfe ohne Drehzahl/Tank: im Hochformat immer, mit Dashboard dazu Home und Map, auf Handys im Querformat bei eingeschaltetem Dashboard – das braucht ≥ 480 dp Höhe), RevScale (Drehzahlskala mit Tausender-Ziffern),
+                      UprightDashboard (Dashboard im Hochformat, Tablet und Handy: Karte oben, Leiste mit Tempo/Kurve/Motorwerten auf jeder Seite, darunter die Seite, die
+                      "Home" wechselt: Fahren, Tank, Apps; Maße, Mindestgrößen und Seitenfolge in core `UprightLayout.kt`, unter 520 dp Breite `narrow` = Handy: fünf Knöpfe,
+                      ganze Karte über den Knopf auf der Karte; zu wenig Höhe = Karte mit PortraitBar wie bisher; der Rahmen der Remote beginnt dort auf "Home"),
                       ShrinkingGaps (Zeilen im Tankpanel rücken bei wenig Höhe zusammen, "Reset" bleibt ganz),
                       DashGauges (Tank-Skala E–F mit Symbolen; Blau GAUGE_BLUE in jedem Akzent),
                       MapToolButtons (gemeinsamer ToolDialog; GPX/Lupe/Layer sitzen in der Popup-Leiste "Dock" in MapOverlays), SearchDialog (+ DestinationCard),
@@ -170,12 +180,15 @@ module-api ui/        Depth.kt: Look Flat/Raised/Glass (Standard Raised) für Pa
                       RaisedButtons.kt: alle Knöpfe erhaben wie auf dem Dashboard – Button/FilledTonalButton/OutlinedButton/
                       TextButton/Switch gleichnamig zu Material, also `app.northstar.ui.Button` importieren, nie die aus
                       material3; Auswahl-Chips (Sortierung, Settings-Tabs, Segmente) = RaisedChip.
+                      Auswahl aus festen Werten: `ChoiceChips` (ChoiceChips.kt, in den Settings `Segments`), nie eine eigene Reihe – bricht bei wenig
+                      Breite oder großer Systemschrift in gleich breite Reihen um (core `ButtonRows.kt`). Schrift verkleinern immer messen, nicht
+                      rechnen: Android vergrößert kleine Schrift stärker als große (`shrinkToFit` in `ui/SurfaceLeft.kt`).
                       Keine Startseite mehr: ☰ öffnet GPX, "Settings" die Einstellungen.
 ```
 
 Fahrhilfen (Settings › Functions, oben "Riding aids", Schalter in `Settings`, standardmäßig an): roter
 Kartenrahmen bei Off-Track; Tipp auf die vorhandene rote "to track"-Karte (NavPanel / Dashboard-Guidance) öffnet
-"Back to track" (routet zum nächsten Trackpunkt) – kein zusätzliches Banner, keine Peilungszeile; "Next fuel"-Warnung,
+"Back to track" (routet zum nächsten Trackpunkt) – kein zusätzliches Banner, keine Peilungszeile; "Fuel on track"-Warnung,
 Tageslicht in der Statuszeile – UI in `screen/RidingAids.kt`, Logik in core `nav/FuelAhead.kt`,
 `nav/TrackJoin.kt`, `Daylight.kt`. Ohne Track: nächste Tankstelle (Luftlinie, bis 50 km, Tipp = Info mit "Navigate here") in `screen/NearestFuelUi.kt`,
 gelesen in `fuel/FuelStations.kt`, Logik in core `nav/NearestFuel.kt` (neu gelesen erst, wenn eine ungelesene Tankstelle näher sein könnte). Schneller Wegpunkt: Remote B halten → `screen/Waypoints.kt` schreibt in "My POIs" (kein
@@ -187,9 +200,19 @@ Hindernis des gefolgten Tracks (F/G/B ab Zoom 13 → `screen/ObstacleDialog.kt`,
 Karten-POI (gezeichnetes Symbol aus `map/SymbolLayer.kt`, was es ist: core `SpotLookup.placeAt`), Track (core `overlay/TrackTap.kt`), sonst Dock. Start-Dialog: Richtung (Forward/Reverse) und Einstieg (From the start/From here). Am Track (< 150 m) ist "From here" vorgewählt; das Routing wird dort nur blass, damit das Fenster nicht springt. Auto-Zoom
 behält eigene Zoomschritte als Offset (`MapCamera.zoomOffset`). Vor neuen Funktionen prüfen, ob es sie schon gibt.
 
+Ruhige Karte: Im Stand bleiben Position und Richtung stehen (core `nav/Standstill.kt`), der Kompass dreht die Karte nur, solange es noch keine
+Fahrtrichtung gibt. Auto-Zoom-Stufen in core `nav/AutoZoom.kt` (unter 30 km/h wie im Stand, dann 55 und 75), der Übergang läuft in
+`map/NorthstarMap.update` stufenlos (core `nav/ZoomGlide.kt`; nur dabei ist Mapsforges `FRACTIONAL_ZOOM` an). Track zu Ende gefahren: Folgen endet
+von selbst (core `nav/TrackFinish.kt`, `screen/TrackFinishSync.kt`), die nächste Etappe derselben Datei bleibt 5 Minuten als Angebot stehen.
+
 Dashboard ausgeschaltet, Querformat (`mapOnly` in `screen/MapOverlays.kt`): nur Karte, keine Knopfleiste. Der Dock (Tipp auf die Karte) ist der
 einzige Weg zurück und hat dort zusätzlich "Back to dashboard" (schaltet die Einstellung wieder ein, nur wo das Dashboard Platz hat)
 und "Settings"; er erscheint von selbst, sobald das Menü geschlossen ist.
+
+Tankstellen heißen überall "Fuel on track" (nächste am Track, Strecke am Track) und "Fuel nearby" (nächste rundherum, Luftlinie). Farbe bei "Fuel nearby":
+Luftlinie × 2,5 (core `NearestFuel.MOUNTAIN_DETOUR`, an Pyrenäen-Routen gerechnet), der Vergleich zweier Tankstellen bleibt bei × 1,4.
+Rückfragen `screen/ConfirmDialogs.kt` als eigenes Fenster (Remote: A/B): "Reverse" am gefolgten Track; "Stop following" auf der GPX-Seite; "Routing files are ready", wenn die App
+während des Downloads geschlossen wurde (`routing/WaitingRoute.kt`, Prefs "waitingRoute", nicht im Backup) – startet dann nie von selbst.
 
 Fadenkreuz: springt nach `Settings.crosshairSeconds` (Aus/10/30/60 s) ohne Bedienung zur Position zurück, auch im Stand
 (`MapCamera.autoResume`; Menü oder Dialog offen = Countdown wartet). Ausnahme "auf Karte zeigen" (Track, POI, Suchtreffer: `MapCamera.showArea`, `viewing`): bleibt im Stand

@@ -26,10 +26,11 @@ import kotlinx.coroutines.withContext
 
 /**
  * Above the router buttons for [goal]: the last route there needs routing files that are not on the device (between two maps, or a map from
- * before they came with it) – one tap loads them, then the route is computed ([RouteNavigator]).
+ * before they came with it) – one tap loads them, then the route is computed ([RouteNavigator]). [onLater]: hides it, where it
+ * would stay on the map otherwise.
  */
 @Composable
-internal fun MissingRoutingFiles(goal: RouteGoal) {
+internal fun MissingRoutingFiles(goal: RouteGoal, onLater: (() -> Unit)? = null) {
     val last by RouteNavigator.missingFiles.collectAsState()
     // Another destination may need none of them
     val missing = last?.takeIf { it.goal.isSame(goal) }?.names.orEmpty()
@@ -41,7 +42,7 @@ internal fun MissingRoutingFiles(goal: RouteGoal) {
     val size by produceState<Long?>(null, missing) { value = withContext(Dispatchers.IO) { missing.sumOf(c::estimateBytes) } }
     when {
         job?.active == true -> Text(
-            "Downloading routing files … " + if (job.total > 0) "${job.done * 100 / job.total} %" else "",
+            "Downloading routing files … " + if (job.total > 0) "${job.done * 100 / job.total}\u00A0%" else "",
             color = Color.White, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 6.dp),
         )
         else -> {
@@ -52,6 +53,7 @@ internal fun MissingRoutingFiles(goal: RouteGoal) {
             PanelButton("Download routing files", MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary) {
                 DownloadService.enqueue(context, DownloadRequest.Companion(c.title, DownloadRequest.Companion.FOR_ROUTE, missing))
             }
+            onLater?.let { PanelButton("Not now", MaterialTheme.colorScheme.surfaceContainerHighest, Color.White, onClick = it) }
         }
     }
 }
