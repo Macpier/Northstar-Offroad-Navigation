@@ -85,6 +85,8 @@ data class NavState(
     val altitudeM: Double? = null,
     /** The followed track was ridden to its end (see [TrackFinish]); stays set until another track is followed. */
     val finished: FinishedTrack? = null,
+    /** Next roundabout on the track ahead (from the offline map). */
+    val nextRoundabout: RoundaboutAhead? = null,
 )
 
 /**
@@ -106,6 +108,8 @@ class TrackExtras internal constructor(
     internal val fuelIndex: AlongTrackIndex<FuelStation>?,
     internal val surface: TrackSurface?,
     internal val elevation: ElevationProfile?,
+    /** The curves without the bends of the roundabouts, forward and reversed; null if there are none on the way. */
+    internal val curves: Pair<CurveDetector, CurveDetector>?,
 )
 
 /**
@@ -126,6 +130,7 @@ class NavigationEngine {
     private var reversed = false
     private var matcher: TrackMatcher? = null
     private var curves: CurveDetector? = null
+    private var roundCurves: Pair<CurveDetector, CurveDetector>? = null
     private var waypointIndex: WaypointIndex? = null
     private var fuelIndex: AlongTrackIndex<FuelStation>? = null
     private var surface: TrackSurface? = null
@@ -141,6 +146,7 @@ class NavigationEngine {
     /** Position and heading shown while standing. */
     private val standstill = Standstill()
     private val finish = TrackFinish()
+    private val roundaboutNotice = RoundaboutNotice()
 
     // Wrong direction: progress along the track (in travel direction) over recent on-track fixes
     private val progress = ArrayDeque<Double>()
@@ -155,7 +161,7 @@ class NavigationEngine {
      */
     fun setTrack(setup: TrackSetup) {
         if (setup.track === track && setup.reversed == reversed) return
-        if (setup.track !== track) { fuelIndex = null; surface = null; elevation = null }
+        if (setup.track !== track) { fuelIndex = null; surface = null; elevation = null; roundCurves = null }
         track = setup.track
         reversed = setup.reversed
         matcher = setup.matcher
@@ -193,7 +199,7 @@ class NavigationEngine {
     fun setTrackData(extras: TrackExtras) {
         if (extras.track !== track) return
         extras.fuelIndex?.let { fuelIndex = it }
-        extras.surface?.let { surface = it }
+        extras.surface?.let { surface = it; roundCurves = extras.curves }
         extras.elevation?.let { elevation = it }
     }
 
@@ -271,6 +277,9 @@ class NavigationEngine {
         }
 
         val onTrack = match != null && !match.offTrack && !wrongDirection
+        val rounds = surface?.roundabouts(reversed)
+        val nextRoundabout = roundaboutNotice.update(if (onTrack) rounds?.nextAhead(match!!.doneM) else null, speed)
+        val curves = roundCurves?.let { if (reversed) it.second else it.first } ?: curves
         val nextCurve = if (onTrack) curves?.nextCurve(match!!.doneM)?.let { CurveAhead(it, (it.startM - match.doneM).coerceAtLeast(0.0)) } else null
         val nextWaypoint = if (match != null) waypointIndex?.nextAhead(match.alongM, reversed) else null
         val nextFuel = if (match != null) fuelIndex?.nextAhead(match.alongM, reversed, minAheadM = 0.0) else null
@@ -286,7 +295,7 @@ class NavigationEngine {
             autoZoom = zoom, match = match, nextCurve = nextCurve, nextWaypoint = nextWaypoint,
             wrongDirection = wrongDirection, reversed = reversed,
             nextFuel = nextFuel, fuelKnown = match != null && fuelIndex != null, nextObstacle = nextObstacle, surface = surfaceNow, climb = climb, nearEnd = nearEnd,
-            fixIntervalS = interval, altitudeM = altitude, finished = if (finished) FinishedTrack(t!!, reversed) else null,
+            fixIntervalS = interval, altitudeM = altitude, finished = if (finished) FinishedTrack(t!!, reversed) else null, nextRoundabout = nextRoundabout,
         )
     }
 
@@ -341,6 +350,9 @@ class NavigationEngine {
             track,
             fuelIndex = fuel?.let { AlongTrackIndex(track, it, FUEL_OFFSET_M, { f -> f.lat }, { f -> f.lon }) },
             surface = surface, elevation = elevation,
+            curves = surface?.takeIf { it.roundabouts(false).passes.isNotEmpty() || it.roundabouts(true).passes.isNotEmpty() }?.let {
+                CurveDetector(track, false, it.roundabouts(false).bends) to CurveDetector(track, true, it.roundabouts(true).bends)
+            },
         )
 
         private const val SNAP_M = 20.0
