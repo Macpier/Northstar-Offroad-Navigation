@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,9 +34,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.northstar.map.MapTheme
 import app.northstar.map.ThemeId
 import app.northstar.settings.Settings
@@ -144,9 +146,11 @@ private fun RailItem(c: SettingsCategory, selected: Boolean, compact: Boolean, o
         if (compact) Icon(c.icon, c.title, Modifier.size(26.dp), tint = fg)
         else Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(c.icon, null, Modifier.size(22.dp), tint = fg)
-            Text(
-                c.title, color = fg, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp),
+            // Smaller with a large system font, never cut: the rail keeps its width
+            BasicText(
+                c.title, Modifier.padding(start = 10.dp), maxLines = 1, softWrap = false,
+                style = MaterialTheme.typography.titleSmall.copy(color = fg, fontWeight = FontWeight.Bold),
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.titleSmall.fontSize, stepSize = 0.5.sp),
             )
         }
     }
