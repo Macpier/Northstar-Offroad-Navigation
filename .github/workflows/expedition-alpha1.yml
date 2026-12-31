@@ -234,6 +234,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+      - uses: android-actions/setup-android@v4
       - name: Install Android platform
         run: sdkmanager "platforms;android-37"
       - name: Validate offline decoder
